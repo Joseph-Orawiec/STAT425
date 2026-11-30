@@ -1,0 +1,226 @@
+---
+title: "Stat 425 Final"
+author: "Joseph Orawiec"
+date: "2026-11-30"
+output: html_document
+---
+
+# Question 1
+## 1a
+```{r}
+library(ggplot2)
+library(faraway)
+library(pls)
+data(seatpos)
+
+
+
+model = pcr(hipcenter  ~ HtShoes + Ht + Seated + Arm + Thigh + Leg, data = seatpos, scale = TRUE)
+
+summary(model)
+
+loadings(model)
+
+```
+
+We'd like to have an explained variance of at least 90% which means we should use the first 2 components.
+
+This means that at least 90% of the cumulative variation in the dataset can be explained with just 2 orthogonal vectors (eigenvectors).
+
+Inspecting what these vectors are made up, we see the first component is like a weighted average while the second is contrasting the limbs agains tthe overall body.
+
+```{r}
+sample = data.frame('Age' = 1.44692,
+                          'Weight' = 3.62301,
+                          'HtShoes' = 20,
+                          'Ht' = .3001,
+                          'Seated' = 0,
+                          'Arm' = -.79851,
+                          "Thigh" = 7,
+                          'Leg' = 15)
+predict(model, sample, ncomp = 2)
+
+```
+Our predictioned is 502.3478
+
+# Question 2
+
+```{r}
+library(glmnet)
+
+dfy = seatpos$hipcenter
+dfx <- model.matrix(hipcenter ~ ., seatpos)[,-1] 
+
+model1 = glmnet(dfx, dfy, alpha = 0) #ridge 
+model2 = glmnet(dfx, dfy, alpha = 1) 
+
+
+set.seed(425)
+cv1 = cv.glmnet(dfx, dfy, alpha = 0)
+cv2 = cv.glmnet(dfx, dfy, alpha = 1)
+
+
+cv1
+cv2
+
+predict(model1, s = cv1$lambda.min, newx = sample) # get predictions on test
+predict(model2, s = cv2$lambda.min, newx = sample) 
+```
+
+We choose a lambda of 33.17 for ridge and 7.315 for lasso which predict 333.872 and 306.1875 respectively.
+
+# Question 3
+
+## 3a
+
+```{r}
+data(fat)
+
+df_train = fat[-seq(1, nrow(fat), 10), ]
+df_test = fat[seq(1, nrow(fat), 10), ]
+
+
+model1 = lm(siri ~ . -brozek -density, df_train)
+```
+## 3b
+
+```{r}
+library(leaps)
+
+subsets = regsubsets(siri ~. -brozek -density, nvmax = ncol(fat) - 3, data = df_train)
+
+rs = summary(subsets)
+
+n = nrow(df_train)
+
+msize = 2:(ncol(df_train) - 2)
+
+aic = nrow(df_train) * log(rs$rss/nrow(df_train)) + 2 * msize
+
+plot(msize, aic, xlab='p', ylab='aic')
+points(msize[which.min(aic)], min(aic), col = "red", pch = 19)
+
+rs$which[which.min(aic), ]
+
+best_vars <- names(which(rs$which[which.min(aic), ][-1]))
+model2 <- lm(reformulate(best_vars, response = "siri"), data = df_train)
+
+```
+
+
+## 3c
+```{r}
+model3 = pcr(siri ~. -brozek -density, data = df_train, scale = TRUE)
+
+summary(model3)
+
+loadings(model3)
+```
+We choose 6 components for an explained variance of 90%.
+
+## 3d
+
+```{r}
+df_trainy = df_train$siri
+df_trainx = model.matrix(siri ~. -brozek -density, df_train)[,-1] 
+
+model4 = glmnet(df_trainx, df_trainy, alpha = 0) #ridge 
+
+
+set.seed(425)
+cv1 = cv.glmnet(df_trainx, df_trainy, alpha = 0)
+
+model4 = glmnet(df_trainx, df_trainy, alpha = 0, lambda = cv1$lambda.min)
+
+
+```
+## 5e
+
+```{r}
+
+calc_rmse = function(actual, predicted) {
+  sqrt(mean((actual - predicted)^2))
+}
+
+df_testx = model.matrix(siri ~ . - brozek - density, df_test)[, -1]
+
+
+pred1 = predict(model1, newdata = df_test)
+pred2 = predict(model2, newdata = df_test)
+pred3 = predict(model3, newdata = df_test, ncomp = 6)
+pred4 = predict(model4, newx = df_testx)
+
+
+rmse1 = calc_rmse(df_test$siri, pred1)
+rmse2 = calc_rmse(df_test$siri, pred2)
+rmse3 = calc_rmse(df_test$siri, pred3)
+rmse4 = calc_rmse(df_test$siri, pred4)
+
+
+data.frame(
+  Model = c("Full OLS", "AIC Criterion Subset", "PCR w/ 6", "Ridge "),
+  Test_RMSE = c(rmse1, rmse2, rmse3, rmse4)
+)
+```
+It's quite surprising that a full OLS model has the lowest test RMSE.
+
+Because the full model does the best, the linear model assumptions are likely all well met, which means all these models (that are developed as solutions to problems with the linear model) won't do as well since they have different goals. OLS is unbiased and has a low variance, which is why it'll beat the others.
+We can fit ridge when we have more columns than rows and it helps prevent overfitting.
+In Ridge we add a little bias to hopefully lower the variance.
+The regularization for ridge also restricts how flexible the model is, which means it's not able to learn the data as strongly as a Fulls OLS model.
+A subset of the predictors are for when we suspect not all predictors are useful and also to prevent overfitting.
+PCR is also for when we have a high dimensional dataset and want to cut down on predictors.
+
+
+# Question 4
+
+## 4a
+```{r}
+gpa = read.csv("GPA.csv")
+gpa$CLASS = factor(gpa$CLASS)
+
+tapply(gpa$GPA, gpa$CLASS, mean)
+
+model1 = lm(GPA ~ CLASS, gpa)
+model1$coefficients
+
+
+contrasts(gpa$CLASS) = contr.sum(3)
+
+model2 = lm(GPA ~ CLASS, gpa)
+model2$coefficients
+
+model3 = lm(GPA ~ CLASS - 1, gpa)
+model3$coefficients
+
+```
+
+As expected, the intercept of the reference is the mean of that category.
+Class middle and Class upper's coefficient is the difference between it's mean and the reference class's mean.
+
+The second model is the mean of all 3 of them together and then compared against each the lower and middle while the one not shown must be the deviation for the upper which makes the sum of them go to 0.
+
+The third is just each one's mean.
+
+## 4b
+```{r}
+anova(model1)
+```
+
+We see that there is a significant difference between the classes.
+
+## 4c
+```{r}
+library(ggplot2)
+library(dplyr)
+
+gpa %>% ggplot(aes(x = CLASS, y = GPA)) +
+  geom_boxplot()
+summary(model2)
+```
+We can notice that upper and lower class GPA are quite similar and that they do not follow a linear relationship with our residuals vs fitted grap.
+
+We also see that our specific contrast is significant with a p value of .00728
+
+
+vv
