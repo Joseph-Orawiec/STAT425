@@ -5,224 +5,631 @@ date: "2026-11-30"
 output: html_document
 ---
 
-# Question 1
-## 1a
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+# Introduction
+# Dataset Description
+
+We have 4600 observations and 18 columns.
+
+**modified_data.csv**
+
+- **price**: Final sale price in USD. 
+- **bedrooms**: Number of bedrooms in the house.
+- **bathrooms**: Number of bathrooms in the house (fractional indicate partial baths (toilet and sink w/ out shower)).
+- **sqft_living**: Square footage of the interior living space.
+- **sqft_above**: Square footage of the house apart from the basement.
+- **sqft_basement**: Square footage of the basement.
+- **floors**: Number of floors/stories.
+- **sqft_lot**: Square footage of the land lot.
+- **waterfront**: An indicator variable for whether the home overlooks a waterfront.
+- **view**: An index rating the quality of the property's view.
+- street: The street address of the property.
+- **city**: The city where the house is located.
+- statezip: The postal ZIP code and state.
+- **condition**: An index rating the overall condition of the house.
+- **yr_built**: The year the house was originally constructed.
+- **yr_renovated**: The year the house was last remodeled.
+- date: The exact date the home was sold.
+- price_per_sqft: The calculated price per individual square foot.
+
+
 ```{r}
 library(ggplot2)
+library(scales)
+library(modelsummary)
+library(corrplot)
+library(caret)
+library(dplyr)
 library(faraway)
-library(pls)
-data(seatpos)
+library(car)
 
+df = read.csv("County Data.csv")
 
-
-model = pcr(hipcenter  ~ HtShoes + Ht + Seated + Arm + Thigh + Leg, data = seatpos, scale = TRUE)
-
-summary(model)
-
-loadings(model)
+datasummary_skim(df)
+cbind(head(df$date), tail(df$date))
 
 ```
 
-We'd like to have an explained variance of at least 90% which means we should use the first 2 components.
+The data set comes mostly cleaned but there are houses that have sold for 0 dollars which is odd. 
 
-This means that at least 90% of the cumulative variation in the dataset can be explained with just 2 orthogonal vectors (eigenvectors).
+There's also 0's for the column year_renovated which means it wasn't ever renovated.
 
-Inspecting what these vectors are made up, we see the first component is like a weighted average while the second is contrasting the limbs agains tthe overall body.
+Most of our data is very concentrated in terms of the time span it covers. They're all 2014 May to July.
 
-```{r}
-sample = data.frame('Age' = 1.44692,
-                          'Weight' = 3.62301,
-                          'HtShoes' = 20,
-                          'Ht' = .3001,
-                          'Seated' = 0,
-                          'Arm' = -.79851,
-                          "Thigh" = 7,
-                          'Leg' = 15)
-predict(model, sample, ncomp = 2)
 
-```
-Our predictioned is 502.3478
-
-# Question 2
+## Data Cleaning and Splitting
+We prepare the data a little and make a 80/20 train test split with a temporal cutoff.
 
 ```{r}
-library(glmnet)
+# filter priced 0 homes
+df = df[df$price > 0, ]
 
-dfy = seatpos$hipcenter
-dfx <- model.matrix(hipcenter ~ ., seatpos)[,-1] 
+# The year renovated variable is half categorical and half numerical (as 0 represents it hasn't been renovated) 
+# we're going to assume that the year it's been renovated is marginal and insignificant, which let's us transform it into a categorical variable
 
-model1 = glmnet(dfx, dfy, alpha = 0) #ridge 
-model2 = glmnet(dfx, dfy, alpha = 1) 
+df$yr_renovated = sapply(df$yr_renovated, \(x) as.integer(x != 0))
 
+# We don't plan on using statezip or street as city will be used and those will have high multicollinearity
+# Including street would likely lead to overfitting
+# And then we get rid of price_per_sqft for clear reasons
+df = df[, !(names(df) %in% c("statezip", "street", "price_per_sqft"))]
 
-set.seed(425)
-cv1 = cv.glmnet(dfx, dfy, alpha = 0)
-cv2 = cv.glmnet(dfx, dfy, alpha = 1)
+names(df)
 
+# transform the date column
 
-cv1
-cv2
-
-predict(model1, s = cv1$lambda.min, newx = sample) # get predictions on test
-predict(model2, s = cv2$lambda.min, newx = sample) 
-```
-
-We choose a lambda of 33.17 for ridge and 7.315 for lasso which predict 333.872 and 306.1875 respectively.
-
-# Question 3
-
-## 3a
-
-```{r}
-data(fat)
-
-df_train = fat[-seq(1, nrow(fat), 10), ]
-df_test = fat[seq(1, nrow(fat), 10), ]
+df$date = as.Date(df$date)
 
 
-model1 = lm(siri ~ . -brozek -density, df_train)
-```
-## 3b
+# Next we make a 80/20 train test split
 
-```{r}
-library(leaps)
+# Count
+4600 * c(.8, .2)
 
-subsets = regsubsets(siri ~. -brozek -density, nvmax = ncol(fat) - 3, data = df_train)
+# Actual
+c(sum(df$date < as.Date("2014-06-26")), sum(df$date >= as.Date("2014-06-26")))
 
-rs = summary(subsets)
 
-n = nrow(df_train)
+df_train = df[df$date < as.Date("2014-06-26"), ]
+df_test = df[df$date >= as.Date("2014-06-26"), ]
 
-msize = 2:(ncol(df_train) - 2)
-
-aic = nrow(df_train) * log(rs$rss/nrow(df_train)) + 2 * msize
-
-plot(msize, aic, xlab='p', ylab='aic')
-points(msize[which.min(aic)], min(aic), col = "red", pch = 19)
-
-rs$which[which.min(aic), ]
-
-best_vars <- names(which(rs$which[which.min(aic), ][-1]))
-model2 <- lm(reformulate(best_vars, response = "siri"), data = df_train)
 
 ```
 
-
-## 3c
 ```{r}
-model3 = pcr(siri ~. -brozek -density, data = df_train, scale = TRUE)
+# Covariance plot
+numeric <- df_train[, c("price", "bedrooms", "bathrooms", "sqft_living", "sqft_lot", "sqft_basement", "sqft_above", "floors", "yr_built", "condition", "view")]
 
-summary(model3)
-
-loadings(model3)
+corrplot(cor(numeric), method ='color', type='upper', order='hclust', diag=FALSE, tl.col='black', addCoef.col='black', tl.srt = 45)
 ```
-We choose 6 components for an explained variance of 90%.
-
-## 3d
+As expected, we see a lot of multicollinearity between the sqft variables. We will likely will have to decide between which predictors to include between sqft_above, sqft_basemenet, and sqft_living since having all three would likely violate our perfect collinearity assumption.
 
 ```{r}
-df_trainy = df_train$siri
-df_trainx = model.matrix(siri ~. -brozek -density, df_train)[,-1] 
+ggplot(df_train, aes(x = price)) +
+  geom_histogram(bins = 50) +
+  labs(
+    title = "Histogram of Property Prices",
+    x = "Sale Price (USD)",
+    y = "Number of Homes"
+  ) 
 
-model4 = glmnet(df_trainx, df_trainy, alpha = 0) #ridge 
+ggplot(df_train[df_train$price < 2000000, ], aes(price)) +
+  geom_histogram(bins = 50) +
+  labs(
+    title = "Histogram of Property Prices 2 Million and Under",
+    x = "Sale Price (USD)",
+    y = "Number of Homes"
+  ) 
+```
+This shows a close up of our heavily skewed distribution.
+
+```{r}
+ggplot(df_train, aes(sqft_living, price, color = factor(condition))) +
+  geom_point() +
+  labs(
+    x = "Square Footage of Home",
+    y = "Sale Price (USD)",
+    title = "Price versus Square Footage"
+  ) 
+
+ggplot(df_train[df_train$price < 2000000, ], aes(sqft_living, price, color = factor(condition))) +
+  geom_point() +
+  labs(
+    x = "Square Footage of Home",
+    y = "Sale Price (USD)",
+    title = "Price (Under 2 Million) versus Square Footage"
+  ) 
+```
+Just from looking at this one predictor, there are clearly outliers, high leverage values, and influential observations. Besides the clear heteroscedasticity, it looks like a good fit for linear regression.
+
+We might as well clean these observations out now then.
 
 
-set.seed(425)
-cv1 = cv.glmnet(df_trainx, df_trainy, alpha = 0)
+# Models
+We do a little bit of preprocessing on our data, specifically grouping together rare cities.
+```{r}
+# We eventually plan on using k fold cross validation so we should group rare cities together so our model won't run into a parameter it hasn't seen before
+# We make sure to always tune on training but apply to both datasets
 
-model4 = glmnet(df_trainx, df_trainy, alpha = 0, lambda = cv1$lambda.min)
+rare_cities = names(table(df_train$city)[table(df_train$city) < 10])
 
+# group and mark these as other
+df_train$city[df_train$city %in% rare_cities] = "Other"
+df_test$city[df_test$city %in% rare_cities] = "Other"
+
+# We also mark view and condtion as categorial
+df_train$view = as.factor(df_train$view)
+df_train$condition = as.factor(df_train$condition)
+
+df_test$view = as.factor(df_test$view)
+df_test$condition = as.factor(df_test$condition)
 
 ```
-## 5e
+First we remember that our data is heteroscedastic and aim to find what transformation will best help our model.
 
 ```{r}
+df_train$root_price = sqrt(df_train$price)
+df_train$log_price = log(df_train$price)
 
-calc_rmse = function(actual, predicted) {
-  sqrt(mean((actual - predicted)^2))
+
+
+
+
+set.seed(425) 
+
+# Proceed with 5 fold cross validation
+df_train$fold <- createFolds(df_train$city, k = 5, list = FALSE)
+
+# Create empty vectors to hold the out-of-sample metrics for each iteration
+cv_results = data.frame(Fold = integer(),
+                        RMSE_Base = numeric(),
+                        RMSE_Root = numeric(),
+                        RMSE_Log = numeric())
+cv_models = list()
+
+maxs = c(0, 0, 0)
+
+# 3. Manually loop through each of the 5 folds
+for(i in 1:5) {
+  
+  # Separate
+  train_split = df_train[df_train$fold != i, ]
+  test_split = df_train[df_train$fold == i, ]
+  
+  
+  
+  # FITTING!
+  
+  model_base = lm(price ~ . -sqft_living -root_price -log_price, train_split)
+  model_root = lm(root_price ~ . -sqft_living -price -log_price, train_split)
+  model_log = lm(log_price ~ . -sqft_living -root_price -price, train_split)
+  
+  
+  rmse1 = sqrt(mean((test_split$price - predict(model_base, test_split))^2))
+  rmse2 = sqrt(mean((test_split$price - predict(model_root, test_split)^2)^2))
+  rmse3 = sqrt(mean((test_split$price - exp(predict(model_log, test_split)))^2))
+  
+  # To be able to compare the RMSE statistic, we need to undo the transformation on the predicted values
+  cv_results = rbind(cv_results, data.frame(Fold = i,
+                                            MSE_Base = rmse1,
+                                            RMSE_Root = rmse2,
+                                            RMSE_Log = rmse3))
+  
+  # track the best model
+  if (i == 1) {
+    maxs[1] = rmse1
+    maxs[2] = rmse2
+    maxs[3] = rmse3
+  }
+  
+  if (rmse1 < maxs[1]){
+    cv_models[[1]] = model_base
+  }
+  
+  if (rmse2 < maxs[2]){
+    cv_models[[2]] = model_root
+  }
+  
+  if (rmse3 < maxs[3]){
+    cv_models[[3]] = model_log
+  }
+  
 }
 
-df_testx = model.matrix(siri ~ . - brozek - density, df_test)[, -1]
+# training data
+cv_results
+apply(cv_results[, -1], 2, mean)
 
+# test
+rmse1 = sqrt(mean((test_split$price - predict(model_base, test_split))^2))
+rmse2 = sqrt(mean((test_split$price - predict(model_root, test_split)^2)^2))
+rmse3 = sqrt(mean((test_split$price - exp(predict(model_log, test_split)))^2))
 
-pred1 = predict(model1, newdata = df_test)
-pred2 = predict(model2, newdata = df_test)
-pred3 = predict(model3, newdata = df_test, ncomp = 6)
-pred4 = predict(model4, newx = df_testx)
+# apply transformation
+df_test$root_price = sqrt(df_test$price)
 
-
-rmse1 = calc_rmse(df_test$siri, pred1)
-rmse2 = calc_rmse(df_test$siri, pred2)
-rmse3 = calc_rmse(df_test$siri, pred3)
-rmse4 = calc_rmse(df_test$siri, pred4)
-
-
-data.frame(
-  Model = c("Full OLS", "AIC Criterion Subset", "PCR w/ 6", "Ridge "),
-  Test_RMSE = c(rmse1, rmse2, rmse3, rmse4)
-)
 ```
-It's quite surprising that a full OLS model has the lowest test RMSE.
+Thus, we proceed to fit against the root of the price as our model as it has the lowest RMSE.
 
-Because the full model does the best, the linear model assumptions are likely all well met, which means all these models (that are developed as solutions to problems with the linear model) won't do as well since they have different goals. OLS is unbiased and has a low variance, which is why it'll beat the others.
-We can fit ridge when we have more columns than rows and it helps prevent overfitting.
-In Ridge we add a little bias to hopefully lower the variance.
-The regularization for ridge also restricts how flexible the model is, which means it's not able to learn the data as strongly as a Fulls OLS model.
-A subset of the predictors are for when we suspect not all predictors are useful and also to prevent overfitting.
-PCR is also for when we have a high dimensional dataset and want to cut down on predictors.
+Next we should see if it's worth having the more granular information between the sqft.
 
+We can test this with a partial F test and because sqft_basement + sqft_above = sqft_living, this is equivalent to the model if we just have fitted with sqft_basement and sqft_above instead of sqft_living and sqft_basement.
 
-# Question 4
-
-## 4a
 ```{r}
-gpa = read.csv("GPA.csv")
-gpa$CLASS = factor(gpa$CLASS)
-
-tapply(gpa$GPA, gpa$CLASS, mean)
-
-model1 = lm(GPA ~ CLASS, gpa)
-model1$coefficients
+# removing log price
+df_train = df_train[, !(names(df_train) %in% c("log_price", "fold"))]
 
 
-contrasts(gpa$CLASS) = contr.sum(3)
-
-model2 = lm(GPA ~ CLASS, gpa)
-model2$coefficients
-
-model3 = lm(GPA ~ CLASS - 1, gpa)
-model3$coefficients
-
+anova(lm(root_price ~ sqft_living, df_train), lm(root_price ~ sqft_living + sqft_basement, df_train))
 ```
+We fail to reject the null hypothesis that the coefficient for sqft_basement is zero and accept the possibility that it's zero.
 
-As expected, the intercept of the reference is the mean of that category.
-Class middle and Class upper's coefficient is the difference between it's mean and the reference class's mean.
+This means to balance out parsimoniousness with explainability, we will use sqft_living only.
 
-The second model is the mean of all 3 of them together and then compared against each the lower and middle while the one not shown must be the deviation for the upper which makes the sum of them go to 0.
+We will start with a full model and proceed with a heuristic to start selecting
 
-The third is just each one's mean.
-
-## 4b
 ```{r}
-anova(model1)
+
+# Backwards Selection
+
+improved = TRUE
+
+full_predictors = names(df_train)[!(names(df_train) %in% c("sqft_above", "sqft_basement", "price", "root_price", "date"))]
+
+best_model_predictors = c(full_predictors)
+best_model = lm(reformulate(full_predictors, "root_price"), df_train)
+
+while (improved) {
+  
+  # Fitting each model with one less predictor is the same as the T statistics already generated
+  
+  formula = reformulate(best_model_predictors, "root_price")
+  current_model = lm(formula, df_train)
+  
+  summary(current_model)$coefficients
+
+
+  
+  anova = as.data.frame(Anova(current_model, type = "II"))
+  anova = anova[order(-anova$"Pr(>F)"), ]
+
+  if (anova$"Pr(>F)"[1] > .05) {
+    improved = TRUE
+    # remove worst
+    best_model_predictors = best_model_predictors[!(best_model_predictors) %in% (rownames(anova)[1])]
+    cat("Removed ", rownames(anova)[1], "\n")
+  } else{
+    improved = FALSE
+  }
+  
+}
 ```
+At each step we are removing the weakest predictor and failing to reject the null hypothesis that it's beta coefficient is zero when adjusted for all other predictors in the model.
 
-We see that there is a significant difference between the classes.
+We do use an ANOVA type 2 test because of our categorical variable city, condition, and view.
 
-## 4c
 ```{r}
-library(ggplot2)
-library(dplyr)
+best_model_predictors
+BS_model = lm(reformulate(best_model_predictors, "root_price"), df_train)
 
-gpa %>% ggplot(aes(x = CLASS, y = GPA)) +
-  geom_boxplot()
-summary(model2)
+options(scipen = 1)
+summary(BS_model)
+
+sqrt(mean((df_train$price - predict(BS_model, df_train)^2)^2))
+
 ```
-We can notice that upper and lower class GPA are quite similar and that they do not follow a linear relationship with our residuals vs fitted grap.
+This model is off by 292365.7 thousand on average which is very likely due to those outliers.
 
-We also see that our specific contrast is significant with a p value of .00728
+It is odd that the coefficient for bedrooms is negative, as we'd expect it to be positive. 
 
-Typing something
+It's also a highly significant result, even after adjusting for all other predictors.
 
-change 2
-vv
+We see that year_buit has negative coefficient which implies that holding all other predictors constant, a newer home is worth less.
+
+```{r}
+
+# Forwards Selection
+
+improved = TRUE
+
+
+best_model_predictors = character()
+best_model = lm(reformulate(full_predictors, "root_price"), df_train)
+
+
+while (improved) {
+  
+  p_values = data.frame(predictor = character(),
+                 p = numeric())
+  
+  
+  
+  # fit all models
+  for (i in full_predictors[!(full_predictors %in% best_model_predictors)]){
+    
+    formula = reformulate(c(best_model_predictors, i), "root_price")
+    current_model = lm(formula, df_train)
+
+    
+    # T statistic, mostly
+    anova = as.data.frame(Anova(current_model, type = "II"))
+    anova = anova[order(anova$"Pr(>F)"), ]
+  
+    # ignore predictors already in model
+    anova = anova[rownames(anova)[!(rownames(anova) %in% best_model_predictors)], ]
+    
+    # collect p values
+    
+    p_values = rbind(p_values, data.frame(predictor = rownames(anova)[1],
+                     p = anova$"Pr(>F)"[1]))
+    
+  }
+
+  # sort
+  p_values = p_values[order(p_values$p), ]
+
+  # go down the list, looking for predictors not added
+  
+  if (p_values$p[1] < .05) {
+    improved = TRUE
+    # take best
+    
+    best_model_predictors = c(best_model_predictors, p_values$predictor[1])
+    cat("Added ", p_values$predictor[1], "\n")
+  } else{
+    improved = FALSE
+  }
+  
+}
+
+
+
+```
+We try our model selection both ways to compare.
+
+```{r}
+best_model_predictors
+FS_model = lm(reformulate(best_model_predictors, "root_price"), df_train)
+
+summary(FS_model)
+sqrt(mean((df_train$price - predict(FS_model, df_train)^2)^2))
+
+# "bedrooms"    "bathrooms"   "sqft_living" "floors"      "waterfront"  "view"        "condition"   "yr_built"    "city"    
+```
+We end up with the same predictors both ways.
+
+# Examining Model
+We plot a fitted vs residuals graph.
+
+```{r}
+
+  
+
+ggplot(df_train, aes(x = predict(FS_model), y = residuals(FS_model))) + 
+  geom_point() + 
+  geom_abline(intercept = 0, slope = 0, color = 'red', linetype = 'dashed') +
+  labs(
+    x = "Fitted",
+    y = "Residuals",
+    title = "Residuals vs Fitted"
+  )
+
+
+ggplot(df_train, aes(sample = residuals(FS_model))) + 
+  stat_qq(alpha = .5) +
+  stat_qq_line(color = 'red') +
+  labs(
+    x = "Theoretical Quantities",
+    y = "Sample Quantities",
+    title = "Normal QQ Plot"
+  )
+
+
+```
+A slight cone is still visible, even from just the Residuals vs Fitted graph. 
+
+The QQ plot makes this obvious.
+
+Now that we know what our $p$ is we can calculate our model diagnostics.
+
+```{r}
+# Leverage
+lev = influence(FS_model)$hat
+
+
+n = nrow(df_train)
+p = FS_model$rank
+
+halfnorm(lev, 1, ylab = 'leverage', main = "Leverage")
+abline(h = 2*p/n, col = "red", lty = 2, lwd = 2) 
+
+
+# Outliers
+studentized_residuals = rstudent(FS_model)
+
+cut_off = qt(0.05/(2*n), n-1-p)
+
+plot(studentized_residuals, main = "Outliers")
+abline(h = c(-cut_off, cut_off), col = "red", lty = 2, lwd = 2) 
+
+
+# Influential
+CK = cooks.distance(FS_model)
+
+halfnorm(CK, ylab = "Cook's Distances", main = "Cook's Distance")
+```
+Going based off of class notes, most of the data would fall into a high leverage point.
+
+There's a few outliers.
+
+Under cook's distance there is no high influential observations.
+
+
+I think because the dataset is fairly big, the high leverage value is way too large, and we should mostly explore the gaps.
+
+```{r}
+head(sort(lev, decreasing = TRUE), 7)
+head(sort(abs(studentized_residuals), decreasing = TRUE), 12)
+head(sort(CK, decreasing = TRUE),  7)
+
+```
+```{r}
+
+df_train$poi = rep(0, nrow(df_train))
+
+df_train[names(sort(lev, decreasing = TRUE))[1:5], ]$poi = df_train[names(sort(lev, decreasing = TRUE))[1:5], ]$poi + 1
+df_train[names(sort(abs(studentized_residuals), decreasing = TRUE))[1:10], ]$poi = df_train[names(sort(abs(studentized_residuals), decreasing = TRUE))[1:10], ]$poi + 1
+df_train[names(sort(CK, decreasing = TRUE))[1:7], ]$poi = df_train[names(sort(CK, decreasing = TRUE))[1:7], ]$poi + 1
+
+df_train[df_train$poi > 0, ]
+
+```
+
+These are all the points of interest we have and many of them are multiple types of points. 
+
+Most of these are very old and are more about it's history than the house which is likely driving the cost up.
+
+
+```{r}
+
+ggplot(df_train, aes(x = predict(FS_model), y = residuals(FS_model), color = factor(poi))) + 
+  geom_point() + 
+  geom_abline(intercept = 0, slope = 0, color = 'red', linetype = 'dashed') +
+  labs(
+    x = "Fitted",
+    y = "Residuals",
+    title = "Residuals vs Fitted With Points of Interest"
+  )
+
+ggplot(df_train, aes(sqft_living, price, color = factor(poi))) +
+  geom_point() +
+  labs(
+    x = "Square Footage of Home",
+    y = "Sale Price (USD)",
+    title = "Price versus Square Footage With Points of Interest"
+  ) + geom_hline(yintercept = 2000000) 
+
+ggplot(df_train[df_train$price < 2000000, ], aes(sqft_living, price, color = factor(poi))) +
+  geom_point() +
+  labs(
+    x = "Square Footage of Home",
+    y = "Sale Price (USD)",
+    title = "Price (Under 2 Million) versus Square Footage With Points of Interest"
+  ) 
+```
+I think it's fair to remove all of the ones above 2 million as they're fairly anomalous for one reason or another.
+
+There's barely any houses that are as big as 10,000 square footage and the ones that are still above 2 million are likely priced that high for other reasons, given their low square footage.
+
+Additionally, the data to explain when these occur are likely not in the data and if it is, a linear model isn't equipped to handle this kind of situation.
+
+
+```{r}
+# remove
+df_train = df_train[!rownames(df_train) %in% rownames(df_train[(df_train$poi > 0) & (df_train$price) > 2000000, ]), ]
+
+
+
+# refit model
+post_model = lm(reformulate(best_model_predictors, 'root_price'), df_train)
+summary(post_model)
+
+
+ggplot(df_train, aes(x = predict(post_model, df_train), y = residuals(post_model))) + 
+  geom_point() + 
+  geom_abline(intercept = 0, slope = 0, color = 'red', linetype = 'dashed') +
+  labs(
+    x = "Fitted",
+    y = "Residuals",
+    title = "Residuals vs Fitted"
+  )
+
+
+ggplot(df_train, aes(sample = residuals(post_model))) + 
+  stat_qq(alpha = .5) +
+  stat_qq_line(color = 'red') +
+  labs(
+    x = "Theoretical Quantities",
+    y = "Sample Quantities",
+    title = "Normal QQ Plot"
+  )
+
+sqrt(mean((df_test$price - predict(post_model, df_test)^2)^2))
+```
+Getting a closer look at our plots, it's definitely clear that our errors aren't normal.
+
+We proceed to do the same processing to testing and check preformance.
+
+
+
+```{r}
+# calculate new residuals
+df_test$fitted = predict(post_model, df_test)
+df_test$residuals = df_test$root_price - df_test$fitted
+
+
+ggplot(df_test, aes(x = fitted, y = residuals)) + 
+  geom_point() + 
+  geom_abline(intercept = 0, slope = 0, color = 'red', linetype = 'dashed') +
+  labs(
+    x = "Fitted",
+    y = "Residuals",
+    title = "Testing data: Residuals vs Fitted"
+  )
+
+
+ggplot(df_test, aes(sample = residuals)) + 
+  stat_qq(alpha = .5) +
+  stat_qq_line(color = 'red') +
+  labs(
+    x = "Theoretical Quantities",
+    y = "Sample Quantities",
+    title = "Testing data: Normal QQ Plot"
+  )
+
+
+df_test = df_test[df_test$price < 2000000, ]
+
+sqrt(mean((df_test$price - predict(post_model, df_test)^2)^2))
+
+
+real = df_test$root_price
+pred = predict(post_model, df_test)
+
+rss = sum((real-pred)^2)
+total = sum((real - mean(real))^2)
+1 - rss/total
+
+1 - mean(abs(df_test$residuals / df_test$root_price))
+
+```
+Our model is 157449.5 dollars off the real estimate on average which is still really high.
+
+The mean absolute percentage error is .903 which means we're about 10% off on average. 
+
+# Discussion
+
+We likely will not be using this model.
+
+It's off by 150k thousand dollars on average which can be the price of a house, although that's partly due to the heteroscedasticity.
+
+
+
+While it does provide an estimate for buyers to compare against and an estimate price point for sellers, this data is limited to only houses from Washington
+
+However that is likely a good thing as location is likely not very generalizable across the whole United States, as we saw City was a heavily important predictor.
+
+
+
+This data is also very concentrated in it's time, which likely increases the independence of the errors a bit but this data was over 10 years ago, making it not that useful today.
+
+
+
+We avoid a large amount of risk by not using our model because of how outdates the data is. Our model would likely provide a low amount of money for sellers.
+
+Some improvements to the model that would make it more suitable for use is to give more data that fills out the higher range of house prices and some more features.
