@@ -219,14 +219,28 @@ ggplot(df, aes(x = CensusRegion, y = AvgTemp)) +
 ```
 
 ```{r silent=TRUE}
+# why are there a gap between 5 points and there rest in the west
+
 west_only = df[df$CensusRegion == "West", ]
 west_only[order(-west_only$AvgTemp), c("County", "State", "AvgTemp")]
 ```
+We also inspect it by state but it's a lot harder to read. Everything looks fine here though.
+```{r echo=FALSE}
 
-```{r}
-# we can cross reference labor force, unemployed and the unemp rate
+ggplot(df, aes(x = State, y = AvgTemp)) +
+  geom_boxplot(outliers = FALSE) +
+  geom_point(position = position_jitterdodge(
+      jitter.width = 1.1,
+      seed = 426
+    ), size = 1) + 
+  labs(
+    title = "Average Temperature by State",
+    x = "State",
+    y = "Average Temperature",
+  ) +  theme(axis.text.x = element_text(angle = 90, hjust = 1))
 
 ```
+
 
 ```{r echo=TRUE, silent=TRUE}
 names(df)
