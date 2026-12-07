@@ -8,8 +8,46 @@ output: html_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_hooks$set(silent = function(options) {
+  if (isTRUE(options$silent)) {
+    options$echo <- FALSE
+    options$results <- 'hide'
+    options$fig.show <- 'hide'
+    options$message <- FALSE
+    options$warning <- FALSE
+  }
+  options
+})
 ```
 
+
+```{r silent=TRUE}
+# Run if you don't have some of these
+# Ctrl + shift + c 
+# to uncomment
+
+
+# install.packages(c(
+#   "ggplot2",
+#   "scales",
+#   "modelsummary",
+#   "corrplot",
+#   "caret",
+#   "dplyr",
+#   "faraway",
+#   "car"
+# ))
+
+
+library(ggplot2)
+library(scales)
+library(modelsummary)
+library(corrplot)
+library(caret)
+library(dplyr)
+library(faraway)
+library(car)
+```
 
 # Introduction
 
@@ -19,7 +57,23 @@ We seek to do this primarily with a Lasso Linear Regression and a step wise
 
 # Dataset Description
 
-We have 4600 observations and 18 columns.
+We have 704 observations and 25 columns.
+
+```{r silent=TRUE}
+# IMPORTANT!!!!!!!!!!!!!!
+# Code must be hidden which can be done with {r echo=FALSE}
+# if you want to hide both the code and the output (so we can still see it for processing reasons)
+# then use {r silent=TRUE}
+
+
+
+df = read.csv("County Data.csv")
+
+dim(df)
+
+datasummary_skim(df)
+
+```
 
 **modified_data.csv**
 
@@ -60,55 +114,143 @@ We have 4600 observations and 18 columns.
 
 
 
-
-
-
-
-```{r include=FALSE}
-# Run if you don't have some of these
-# Ctrl + shift + c 
-# to uncomment
-
-
-# install.packages(c(
-#   "ggplot2",
-#   "scales",
-#   "modelsummary",
-#   "corrplot",
-#   "caret",
-#   "dplyr",
-#   "faraway",
-#   "car"
-# ))
-
-
-library(ggplot2)
-library(scales)
-library(modelsummary)
-library(corrplot)
-library(caret)
-library(dplyr)
-library(faraway)
-library(car)
-```
-
-```{r include=FALSE}
-# IMPORTANT!!!!!!!!!!!!!!
-# Code must be hidden which can be done with {r echo=FALSE}
-# if you want to hide both the code and the output (so we can still see it for processing reasons)
-# then use {r include=FALSE}
-
-
-df = read.csv("County Data.csv")
-
-datasummary_skim(df)
-cbind(head(df$date), tail(df$date))
-```
-
-
 ## Data Cleaning and Splitting
+
+```{r echo=TRUE, silent=TRUE}
+ggplot(df, aes(x = MedianIncome)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(
+    title = "Distribution of Median Household Income",
+    x = "Median Income ($)",
+    y = "Number of Counties"
+  )
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+df$MedianIncome
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+
 
 
 # Models
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
 # Examining Model
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
 # Discussion
