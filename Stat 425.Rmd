@@ -111,6 +111,17 @@ datasummary_skim(df)
 
 
 ## Data Cleaning and Splitting
+
+We should immediately implement our categorical variables as factors.
+
+```{r silent=TRUE}
+
+df$MetroStatus = as.factor(df$MetroStatus)
+df$State = as.factor(df$State)
+df$CensusDivision = as.factor(df$CensusDivision)
+df$CensusRegion = as.factor(df$CensusRegion)
+```
+
 We proceed to look for structural errors and handle missing values before splitting.
 
 ```{r echo=TRUE, silent=TRUE}
@@ -126,6 +137,21 @@ ggplot(df, aes(x = MedianIncome)) +
   )
 
 tail(sort(df$MedianIncome))
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+# looking at the other income variable also seems fine...
+
+ggplot(df, aes(x = PerCapitaIncome)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(
+    title = "Distribution of Per Capita Income",
+    x = "Per Capita Income ($)",
+    y = "Number of Counties"
+  )
+
+tail(sort(df$PerCapitaIncome))
 
 ```
 
@@ -159,12 +185,21 @@ df[df$BachelorRate >= df$HighSchoolRate ,]
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-ggplot(df, aes(x = MedianIncome)) +
+# income should be higher than rent
+
+ggplot(df, aes(x = MedianRent,y = MedianIncome)) +
+  geom_point() +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "darkred", linewidth = 0.8) +
+  coord_cartesian(xlim = c(0, sort(df$MedianRent)[length(sort(df$MedianRent))] + 10000), 
+                  ylim = c(0, sort(df$MedianIncome)[length(sort(df$MedianIncome))] + 10000    )) +
   labs(
     title = "",
     x = "",
     y = ""
   )
+
+```
+```{r}
 
 ```
 
