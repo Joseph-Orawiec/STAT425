@@ -23,37 +23,48 @@ We have 4600 observations and 18 columns.
 
 **modified_data.csv**
 
-- County: County name
-- State: State name
-- FIPS: Federal Information Processing Standards code
-- MedianIncome: Median household income
-- PerCapitaIncome: Per capita income
-- PovertyRate: Poverty rate percentage
-- MedianHomeValue: Median home value
-- MedianRent: Median gross rent
-- CommuteTime: Mean travel time to work (minutes)
-- UnempRate2025: 2025 unemployment rate
-- LaborForce2026: 2026 civilian labor force count
-- Unemployed2026: 2026 unemployed population count
-- UnempRate2026: 2026 unemployment rate
-- BachelorRate: Population percentage with a bachelor's degree or higher
-- HighSchoolRate: Population percentage with a high school diploma or higher
-- Age65Plus: Population percentage aged 65 and over
-- Under18: Population percentage under age 18
-- HomeownershipRate: Homeownership rate percentage
-- BroadbandRate: Households with a broadband internet subscription percentage
-- UninsuredRate: Population percentage without health insurance
-- AvgTemp: Average annual temperature
-- AnnualPrecip: Annual precipitation
-- CensusRegion: U.S. Census Bureau region
-- CensusDivision: U.S. Census Bureau division
-- MetroStatus: Metropolitan or micropolitan statistical area status
+#### Response
+* `[MedianHomeValue]` Median home value (Numeric)
+
+---
+#### Features
+* `[State]` State name (Character)
+* `[CensusRegion]` U.S. Census Bureau region (Character)
+* `[CensusDivision]` U.S. Census Bureau division (Character)
+* `[MetroStatus]` Metropolitan or micropolitan statistical area status (Character)
+* `[UnempRate2025]` 2025 unemployment rate (Numeric)
+* `[LaborForce2026]` 2026 civilian labor force count (Numeric)
+* `[Unemployed2026]` 2026 unemployed population count (Numeric)
+* `[UnempRate2026]` 2026 unemployment rate (Numeric)
+* `[CommuteTime]` Mean travel time to work in minutes (Numeric)
+* `[BachelorRate]` Population percentage with a bachelor's degree or higher (Numeric)
+* `[HighSchoolRate]` Population percentage with a high school diploma or higher (Numeric)
+* `[Age65Plus]` Population percentage aged 65 and over (Numeric)
+* `[Under18]` Population percentage under age 18 (Numeric)
+* `[BroadbandRate]` Households with a broadband internet subscription percentage (Numeric)
+* `[UninsuredRate]` Population percentage without health insurance (Numeric)
+* `[AvgTemp]` Average annual temperature (Numeric)
+* `[AnnualPrecip]` Annual precipitation (Numeric)
+* `[MedianIncome]` Median household income (Numeric)
+* `[PerCapitaIncome]` Per capita income (Numeric)
+* `[PovertyRate]` Poverty rate percentage (Numeric)
+* `[MedianRent]` Median gross rent (Numeric)
+* `[HomeownershipRate]` Homeownership rate percentage (Numeric)
+
+#### Other
+* `[County]` County name (Character)
+* `[FIPS]` Federal Information Processing Standards code (Character/Integer)
 
 
 
 
 
-```{r echo=FALSE}
+
+
+
+
+
+```{r include=FALSE}
 # Run if you don't have some of these
 # Ctrl + shift + c 
 # to uncomment
@@ -79,14 +90,20 @@ library(caret)
 library(dplyr)
 library(faraway)
 library(car)
+```
+
+```{r include=FALSE}
+# IMPORTANT!!!!!!!!!!!!!!
+# Code must be hidden which can be done with {r echo=FALSE}
+# if you want to hide both the code and the output (so we can still see it for processing reasons)
+# then use {r include=FALSE}
+
 
 df = read.csv("County Data.csv")
 
 datasummary_skim(df)
 cbind(head(df$date), tail(df$date))
-
 ```
-
 
 
 ## Data Cleaning and Splitting
