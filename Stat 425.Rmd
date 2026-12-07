@@ -110,13 +110,13 @@ datasummary_skim(df)
 * `[FIPS]` Federal Information Processing Standards code (Character/Integer)
 
 
-
-
-
-
 ## Data Cleaning and Splitting
+We proceed to look for structural errors and handle missing values before splitting.
 
 ```{r echo=TRUE, silent=TRUE}
+# She made a comment about how one of these was accidentally more by adding an extra 0?
+# but i'm looking at this and it seems fine to me??
+
 ggplot(df, aes(x = MedianIncome)) +
   geom_histogram(bins = 30, color = "white") +
   labs(
@@ -125,22 +125,51 @@ ggplot(df, aes(x = MedianIncome)) +
     y = "Number of Counties"
   )
 
-```
-
-```{r echo=TRUE, silent=TRUE}
-df$MedianIncome
-```
-
-```{r echo=TRUE, silent=TRUE}
+tail(sort(df$MedianIncome))
 
 ```
 
-```{r echo=TRUE, silent=TRUE}
+From domain knowledge we know that the bachelor degree rate must be lower than the high school graduation rate.
+
+```{r echo=FALSE, silent=FALSE}
+ggplot(df, aes(x = HighSchoolRate, y = BachelorRate)) +
+  geom_point() +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "darkred", linewidth = 0.8) +
+  coord_cartesian(xlim = c(0, 100), ylim = c(0, 100)) +
+  labs(
+    title = "High School Diploma Rate vs. Bachelor's Degree Rate",
+    subtitle = "Points above the dashed y = x line indicate swapped values or extra-zero typos",
+    x = "High School Diploma or Higher (%)",
+    y = "Bachelor's Degree or Higher (%)"
+  )
 
 ```
 
 ```{r echo=TRUE, silent=TRUE}
+# finding it
+df[df$BachelorRate >= df$HighSchoolRate ,]
 
+# make the swap
+temp = df[650,]$BachelorRate
+df[650,]$BachelorRate = df[650,]$HighSchoolRate
+df[650,]$HighSchoolRate = temp
+
+# check it's updated
+df[df$BachelorRate >= df$HighSchoolRate ,]
+```
+
+```{r echo=TRUE, silent=TRUE}
+ggplot(df, aes(x = MedianIncome)) +
+  labs(
+    title = "",
+    x = "",
+    y = ""
+  )
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+names(df)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
