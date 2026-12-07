@@ -190,8 +190,8 @@ df[df$BachelorRate >= df$HighSchoolRate ,]
 ggplot(df, aes(x = MedianRent,y = MedianIncome)) +
   geom_point() +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "darkred", linewidth = 0.8) +
-  coord_cartesian(xlim = c(0, sort(df$MedianRent)[length(sort(df$MedianRent))] + 10000), 
-                  ylim = c(0, sort(df$MedianIncome)[length(sort(df$MedianIncome))] + 10000    )) +
+  coord_cartesian(xlim = c(0, sort(df$MedianRent)[length(sort(df$MedianRent))]), 
+                  ylim = c(0, sort(df$MedianIncome)[length(sort(df$MedianIncome))])) +
   labs(
     title = "",
     x = "",
@@ -199,7 +199,32 @@ ggplot(df, aes(x = MedianRent,y = MedianIncome)) +
   )
 
 ```
+We examine the average temperatures by Census region to find nothing unusual.
+Hawaii and Arizona are in the west which are where the 5 counties reside that are away from the majority.
+
+```{r echo=FALSE}
+
+ggplot(df, aes(x = CensusRegion, y = AvgTemp)) +
+  geom_boxplot(outliers = FALSE) +
+  geom_point(position = position_jitterdodge(
+      jitter.width = 1,
+      seed = 426
+    )) + 
+  labs(
+    title = "Average Temperature by Census Region",
+    x = "Census Region",
+    y = "Average Temperature",
+  )
+
+```
+
+```{r silent=TRUE}
+west_only = df[df$CensusRegion == "West", ]
+west_only[order(-west_only$AvgTemp), c("County", "State", "AvgTemp")]
+```
+
 ```{r}
+# we can cross reference labor force, unemployed and the unemp rate
 
 ```
 
