@@ -12,30 +12,44 @@ knitr::opts_chunk$set(echo = TRUE)
 
 
 # Introduction
+
+We seek to see what variables have the most predictive power when it comes to predicting the median home value in a particular county.
+We seek to do this primarily with a Lasso Linear Regression and a step wise 
+
 # Dataset Description
 
 We have 4600 observations and 18 columns.
 
 **modified_data.csv**
 
-- **price**: Final sale price in USD. 
-- **bedrooms**: Number of bedrooms in the house.
-- **bathrooms**: Number of bathrooms in the house (fractional indicate partial baths (toilet and sink w/ out shower)).
-- **sqft_living**: Square footage of the interior living space.
-- **sqft_above**: Square footage of the house apart from the basement.
-- **sqft_basement**: Square footage of the basement.
-- **floors**: Number of floors/stories.
-- **sqft_lot**: Square footage of the land lot.
-- **waterfront**: An indicator variable for whether the home overlooks a waterfront.
-- **view**: An index rating the quality of the property's view.
-- street: The street address of the property.
-- **city**: The city where the house is located.
-- statezip: The postal ZIP code and state.
-- **condition**: An index rating the overall condition of the house.
-- **yr_built**: The year the house was originally constructed.
-- **yr_renovated**: The year the house was last remodeled.
-- date: The exact date the home was sold.
-- price_per_sqft: The calculated price per individual square foot.
+- County: County name
+- State: State name
+- FIPS: Federal Information Processing Standards code
+- MedianIncome: Median household income
+- PerCapitaIncome: Per capita income
+- PovertyRate: Poverty rate percentage
+- MedianHomeValue: Median home value
+- MedianRent: Median gross rent
+- CommuteTime: Mean travel time to work (minutes)
+- UnempRate2025: 2025 unemployment rate
+- LaborForce2026: 2026 civilian labor force count
+- Unemployed2026: 2026 unemployed population count
+- UnempRate2026: 2026 unemployment rate
+- BachelorRate: Population percentage with a bachelor's degree or higher
+- HighSchoolRate: Population percentage with a high school diploma or higher
+- Age65Plus: Population percentage aged 65 and over
+- Under18: Population percentage under age 18
+- HomeownershipRate: Homeownership rate percentage
+- BroadbandRate: Households with a broadband internet subscription percentage
+- UninsuredRate: Population percentage without health insurance
+- AvgTemp: Average annual temperature
+- AnnualPrecip: Annual precipitation
+- CensusRegion: U.S. Census Bureau region
+- CensusDivision: U.S. Census Bureau division
+- MetroStatus: Metropolitan or micropolitan statistical area status
+
+
+
 
 
 ```{r}
