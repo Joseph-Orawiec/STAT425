@@ -20,11 +20,16 @@ knitr::opts_hooks$set(silent = function(options) {
   }
   options
 })
+
+# IMPORTANT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+# Code must be hidden which can be done with {r echo=FALSE}
+# if you want to hide both the code and the output (so we can still see it for processing reasons)
+# then use {r silent=TRUE}
 ```
 
 
 ```{r silent=TRUE}
-# Run if you don't have some of these
+# Run this if you don't have some of these
 # Ctrl + shift + c 
 # to uncomment
 
@@ -70,13 +75,6 @@ The benefit of working on the Median House Price too is it helps curb the proble
 We have 704 observations and 25 columns.
 
 ```{r silent=TRUE}
-# IMPORTANT!!!!!!!!!!!!!!
-# Code must be hidden which can be done with {r echo=FALSE}
-# if you want to hide both the code and the output (so we can still see it for processing reasons)
-# then use {r silent=TRUE}
-
-
-
 df = read.csv("County Data.csv")
 
 dim(df)
@@ -131,6 +129,8 @@ We immediately implement our categorical variables as factors.
 # all you need to know is that our data frames are called
 # "df_train" "x_train" "y_train"
 # "df_test" "x_test" "y_test"
+
+# also each code block is collapsable on the left
 
 df$MetroStatus = as.factor(df$MetroStatus)
 df$State = as.factor(df$State)
@@ -504,18 +504,30 @@ ggplot(temp, aes(x = unempDiff)) +
 
 head(temp[order(-temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")])
 head(temp[order(temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")])
+
+
+# looks good
 ```
-Even though we are working with 
+
+
+```{r silent=TRUE}
+# also make sure no duplicate fips
+
+length(unique(df$FIPS)) == nrow(df)
+```
 
 ```{r silent=TRUE}
 ggplot(df, aes(x = MedianHomeValue)) +
   geom_histogram(bins = 50, color = "white") + 
-  labs()
+  labs(
+    title = "Distribution of Median Home Price (Cleaned)",
+    x = "Median Home Price",
+    y = "Count",
+  )
+
 ```
+We proceed to stratify alongside the `Median Home Price` because it's still very much right skewed and we'd like our 2 datasets to be balanced.
 
-
-Upon further inspection, Rhode Island has only 1 row dedicated to it. While we can group factors with few rows together into an `Other` category, this is fairly arbitrary and doesn't make much sense to group Vermont with Hawaii.
-We proceed to split the data 80/20 stratifying along the `State` predictor since we have only a few rows per state like Wyoming, Vermont, and Rhode Island.
 ```{r silent=TRUE}
 # Split the data 80/20 with a stratified method
 
@@ -523,25 +535,165 @@ We proceed to split the data 80/20 stratifying along the `State` predictor since
 set.seed(425)
 
 # the split
-split = initial_split(df, prop = 0.80, strata = State)
+# make sure not to get county or FIPS
+split = initial_split(df[, !names(df) %in% c("County", "FIPS")], prop = 0.80, strata = MedianHomeValue)
 
-train_df = training(split)
-test_df  = testing(split)
+df_train = training(split)
+df_test  = testing(split)
+
+x_train = df_train[, !names(df_train) %in% c("MedianHomeValue")]
+y_train = df_train$MedianHomeValue
+
+x_test = df_test[, !names(df_test) %in% c("MedianHomeValue")]
+y_test = df_test$MedianHomeValue
 ```
-
-```{r echo=TRUE, silent=TRUE}
-names(df)
-
-df[df$State == "Hawaii", ]
-```
-
-```{r echo=TRUE, silent=TRUE}
-```
-
-
-
 
 # Models
+We would like to remedy the Non-normality and non-constant variance issue before fitting models. We proceed to find out the best transformation to use via a Box-Cox on a full linear model alongside with a full linear model on a stratified 5-Fold Cross Validation on the training set.
+
+This means we should group rare states into an `Other` category in order to prevent our model from potentially running into unseen levels.
+
+
+```{r silent=TRUE}
+# 50 states which means if we had an even amount for all of them, each would represent 2%
+# a rare state would probably make up less than 1% of our dataset then. I think that's reasonable
+
+rare_states = names(table(df_train$State)[table(df_train$State) < nrow(df_train) * 0.01])
+
+df_train$State = as.character(df_train$State)
+df_test$State = as.character(df_test$State)
+x_train$State = as.character(x_train$State)
+x_test$State = as.character(x_test$State)
+
+# group and mark these as other
+df_train$State[df_train$State %in% rare_states] = "Other"
+df_test$State[df_test$State %in% rare_states] = "Other"
+x_train$State[x_train$State %in% rare_states] = "Other"
+x_test$State[x_test$State %in% rare_states] = "Other"
+
+
+df_train$State = as.factor(df_train$State)
+df_test$State = as.factor(df_test$State)
+x_train$State = as.factor(x_train$State)
+x_test$State = as.factor(x_test$State)
+```
+
+
+
+
+When fitting a full linear model with cross validation, a root transformation gives us the best result.
+```{r warning=FALSE, echo=FALSE}
+
+df_train$root_median = sqrt(df_train$MedianHomeValue)
+df_train$log_median = log(df_train$MedianHomeValue)
+
+
+set.seed(425) 
+
+# Proceed with 5 fold cross validation
+folds = vfold_cv(df_train, v = 5, strata = MedianHomeValue)
+
+# Create empty vectors to hold the out-of-sample metrics for each iteration
+cv_results = data.frame(
+  Fold = integer(),
+  RMSE_Base = numeric(),
+  RMSE_Root = numeric(),
+  RMSE_Log = numeric()
+)
+
+cv_models = list()
+
+maxs = c(0, 0, 0)
+
+
+# 3. Manually loop through each of the 5 folds
+for (i in seq_len(nrow(folds))) {
+  
+  
+  # Separate
+  split_i = folds$splits[[i]]
+  train_split = analysis(split_i)
+  test_split = assessment(split_i)
+
+  
+  # FITTING!
+  
+  model_base = lm(MedianHomeValue ~ .  -root_median -log_median, train_split)
+  model_root = lm(root_median ~ .  -MedianHomeValue -log_median, train_split)
+  model_log = lm(log_median ~ .  -root_median -MedianHomeValue, train_split)
+  
+  
+  rmse1 = sqrt(mean((test_split$MedianHomeValue - predict(model_base, test_split))^2))
+  rmse2 = sqrt(mean((test_split$MedianHomeValue - predict(model_root, test_split)^2)^2))
+  rmse3 = sqrt(mean((test_split$MedianHomeValue - exp(predict(model_log, test_split)))^2))
+
+  # To be able to compare the RMSE statistic, we need to undo the transformation on the predicted values
+  cv_results = rbind(cv_results, data.frame(
+    Fold = i,
+    MSE_Base = rmse1,
+    RMSE_Root = rmse2,
+    RMSE_Log = rmse3)
+  )
+  
+  
+  # track the best model
+  if (i == 1) {
+    maxs[1] = rmse1
+    maxs[2] = rmse2
+    maxs[3] = rmse3
+  }
+  
+  if (rmse1 < maxs[1]){
+    cv_models[[1]] = model_base
+  }
+  
+  
+  if (rmse2 < maxs[2]){
+    cv_models[[2]] = model_root
+  }
+  
+  if (rmse3 < maxs[3]){
+    cv_models[[3]] = model_log
+  }
+  
+}
+
+# training data
+cv_results
+apply(cv_results[, -1], 2, mean)
+
+# test
+rmse1 = sqrt(mean((test_split$price - predict(model_base, test_split))^2))
+rmse2 = sqrt(mean((test_split$price - predict(model_root, test_split)^2)^2))
+rmse3 = sqrt(mean((test_split$price - exp(predict(model_log, test_split)))^2))
+
+
+# cleaning up after myself
+df_train[, c("root_median", "log_median")] = NULL
+
+```
+
+Our box cox graph strongly suggests a logarithmic transformation and we will proceed with it because we value our Interpretability of our results and predictors more than our predictive power of the model.
+```{r silent=TRUE}
+boxCox(lm(MedianHomeValue ~ ., df_train))
+
+
+
+# implementation
+
+df_train$logMedianHomeValue = log(df_train$MedianHomeValue)
+df_test$logMedianHomeValue = log(df_test$MedianHomeValue)
+
+y_train = log(y_train)
+y_test = log(y_test)
+
+df_train$MedianHomeValue = NULL
+df_test$MedianHomeValue = NULL
+```
+
+```{r echo=TRUE, silent=TRUE}
+```
+
 ```{r echo=TRUE, silent=TRUE}
 
 ```
@@ -608,6 +760,10 @@ df[df$State == "Hawaii", ]
 
 # Examining Model
 
+This model shows this
+This model shows this
+
+
 ```{r echo=TRUE, silent=TRUE}
 
 ```
@@ -641,3 +797,12 @@ df[df$State == "Hawaii", ]
 ```
 
 # Discussion
+
+We will not be using this model to make predictions or to confirm variable importance.
+
+Some limitations of our models are that we won’t be able to do any causal inference, and it doesn’t exactly tell us why a variable is influential. 
+An alternative model could be using a random forest which would likely make great predictions and let’s us make a variable importance graph.
+
+Some risks that we avoid by not using the model is the misattribution of importance and blind spots we have since median rent is kind of a median house price proxy.
+
+Some improvements that could be made to the model is getting some other features that possible could have more of an impact, or work with domain experts to collect some hypothetically more relevant predictors.
