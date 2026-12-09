@@ -93,19 +93,19 @@ datasummary_skim(df)
 * `[State]` State name (Character)
 * `[CensusRegion]` U.S. Census Bureau region (Character)
 * `[CensusDivision]` U.S. Census Bureau division (Character)
-* `[MetroStatus]` Metropolitan or micropolitan statistical area status (Character)
-* `[UnempRate2025]` 2025 unemployment rate (Numeric)
+* `[MetroStatus]` Metropolitan or micropolitan statistical area status (CBSA Type) (Character)
+* `[UnempRate2025]` 2025 unemployment rate percentage (Numeric)
 * `[LaborForce2026]` 2026 civilian labor force count (Numeric)
 * `[Unemployed2026]` 2026 unemployed population count (Numeric)
-* `[UnempRate2026]` 2026 unemployment rate (Numeric)
+* `[UnempRate2026]` 2026 unemployment rate percentage (Numeric)
 * `[CommuteTime]` Mean travel time to work in minutes (Numeric)
-* `[BachelorRate]` Population percentage with a bachelor's degree or higher (Numeric)
-* `[HighSchoolRate]` Population percentage with a high school diploma or higher (Numeric)
+* `[BachelorRate]` Age 25+ population percentage with a bachelor's degree or higher (Numeric)
+* `[HighSchoolRate]` Age 25+ population percentage with a high school diploma or higher (Numeric)
 * `[Age65Plus]` Population percentage aged 65 and over (Numeric)
 * `[Under18]` Population percentage under age 18 (Numeric)
 * `[BroadbandRate]` Households with a broadband internet subscription percentage (Numeric)
-* `[UninsuredRate]` Population percentage without health insurance (Numeric)
-* `[AvgTemp]` Average annual temperature (Numeric)
+* `[UninsuredRate]` Population percentage without health insurance under age 65 (Numeric)
+* `[AvgTemp]` Average annual Fahrenheit temperature (Numeric)
 * `[AnnualPrecip]` Annual precipitation (Numeric)
 * `[MedianIncome]` Median household income (Numeric)
 * `[PerCapitaIncome]` Per capita income (Numeric)
@@ -133,8 +133,9 @@ df$CensusRegion = as.factor(df$CensusRegion)
 We proceed to look for structural errors and handle missing values before splitting.
 
 ```{r echo=TRUE, silent=TRUE}
-# She made a comment about how one of these was accidentally more by adding an extra 0?
+# Our professor made a comment about how one of these was accidentally more by adding an extra 0?
 # but i'm looking at this and it seems fine to me?? -Joe
+# and there's no datapoint that ends with a 0 too...
 
 ggplot(df, aes(x = MedianIncome)) +
   geom_histogram(bins = 30, color = "white") +
@@ -145,6 +146,7 @@ ggplot(df, aes(x = MedianIncome)) +
   )
 
 tail(sort(df$MedianIncome))
+head(sort(df$MedianIncome))
 
 ```
 
@@ -234,9 +236,12 @@ west_only[order(-west_only$AvgTemp), c("County", "State", "AvgTemp")]
 
 # oh it's because hawaii and arizona are included
 ```
-We also inspect it by state but it's a lot harder to read. Everything looks fine here though.
+We also inspect it by state, but everything looks fine here.
 
 ```{r echo=FALSE}
+# oh.... i'm knitting and already by including these 2 graphs we're hitting 4 pages.....................
+# this might get cut
+
 temp1 = df %>% filter(as.character(State) <= "Montana") %>% droplevels()
 temp2 = df %>% filter(as.character(State) > "Montana") %>% droplevels()
 
@@ -265,30 +270,148 @@ ggplot(temp2, aes(x = State, y = AvgTemp)) +
   ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ```
-
+We also proceed to clean the data in some other places.
 ```{r}
-ggplot(df, aes(x = PerCapitaIncome)) +
-  geom_histogram(bins = 30, color = "white") +
-  labs(
-    title = "Distribution of Per Capita Income",
-    x = "Per Capita Income ($)",
-    y = "Number of Counties"
-  )
+# I wanted to inspect the individual histograms for the numerical variables more closely, because it's pretty hard to read in that little summary all the way at the top
+# these are more for us to just see, so i'm not labelling titles
 
-tail(sort(df$PerCapitaIncome))
+ggplot(df, aes(x = PovertyRate)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("PovertyRate", tail(sort(df$PovertyRate)))
+cat("\n")
+
+
+
+ggplot(df, aes(x = MedianHomeValue)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("MedianHomeValue", tail(sort(df$MedianHomeValue)))
+cat("\n")
+
+ggplot(df, aes(x = MedianRent)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("MedianRent", tail(sort(df$MedianRent)))
+cat("\n")
+
+ggplot(df, aes(x = CommuteTime)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("CommuteTime", tail(sort(df$CommuteTime)))
+cat("\n")
+
+ggplot(df, aes(x = UnempRate2025)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("UnempRate2025", tail(sort(df$UnempRate2025)))
+cat("\n")
+
+ggplot(df, aes(x = LaborForce2026)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("LaborForce2026", tail(sort(df$LaborForce2026)))
+cat("\n")
+
+ggplot(df, aes(x = Unemployed2026)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("Unemployed2026", tail(sort(df$Unemployed2026)))
+cat("\n")
+ggplot(df, aes(x = UnempRate2026)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("UnempRate2026", tail(sort(df$UnempRate2026)))
+cat("\n")
+ggplot(df, aes(x = BachelorRate)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("BachelorRate", tail(sort(df$BachelorRate)))
+cat("\n")
+ggplot(df, aes(x = HighSchoolRate)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("HighSchoolRate", tail(sort(df$HighSchoolRate)))
+cat("\n")
+ggplot(df, aes(x = Age65Plus)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("Age65Plus", tail(sort(df$Age65Plus)))
+cat("\n")
+ggplot(df, aes(x = Under18)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("Under18", tail(sort(df$Under18)))
+cat("\n")
+ggplot(df, aes(x = HomeownershipRate)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("HomeownershipRate", tail(sort(df$HomeownershipRate)))
+cat("\n")
+ggplot(df, aes(x = BroadbandRate)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("BroadbandRate", tail(sort(df$BroadbandRate)))
+cat("\n")
+ggplot(df, aes(x = UninsuredRate)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("UninsuredRate", tail(sort(df$UninsuredRate)))
+cat("\n")
+ggplot(df, aes(x = AvgTemp)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("AvgTemp", tail(sort(df$AvgTemp)))
+cat("\n")
+ggplot(df, aes(x = AnnualPrecip)) +
+  geom_histogram(bins = 30, color = "white") +
+cat("AnnualPrecip", tail(sort(df$AnnualPrecip)))
+
+
+# OKAY
+# i'm glad i did that
+# MedianHomeValue has a problem, the professor likely switched the two?
+
+# commute time has a problem
+head(df[order(-df$CommuteTime), c("County", "State", "CommuteTime")])
+# 1535 / 60 = 25.58333 so it's probably just in seconds
+
+
+# labor force almost has a problem, but these are just some of the most populated places in america
+# chicago, new york, california...
+
+head(df[order(-df$LaborForce2026), c("County", "State", "LaborForce2026")])
+
+# unemployed2026 seems fine too
+
+head(df[order(-df$Unemployed2026), c("County", "State", "Unemployed2026")])
+
+# unemprate seems fine? arizona has 16% for whatever reason and looking it up it seems true
+
+# 50% over 65? 
+head(df[order(-df$Age65Plus), c("County", "State", "Age65Plus")])
+# it's Kalawao County, HI but also when i look it up, i'm getting 20%
+# https://data.census.gov/chart/ACSST5Y2024.S0101?q=Kalawao+County,+Hawaii&t=Age+and+Sex&measure=LINE30
+# I think i'm going to replace that one
+# especially because
+# https://data.census.gov/chart/ACSST1Y2025.S0101?q=Charlotte+County,+Florida&t=Age+and+Sex&measure=LINE30
+# lines up with the 2ond highest
+
+
+
+# high school low end is fine
+head(df[order(df$HighSchoolRate), c("County", "State", "HighSchoolRate")])
+# https://data.census.gov/table/ACSST5Y2024.S1501?q=LaGrange+County,+Indiana&t=Education:Educational+Attainment
+# the "high school graduate or higher" in the "population 25 years and older"
+```
+
+```{r silent=TRUE}
+
+
+head(df[order(df$HomeownershipRate), c("County", "State", "HomeownershipRate")])
+
+head(df[order(-df$CommuteTime), c("County", "State", "CommuteTime")])
+
+
+# fix commute time
+df[83,]$CommuteTime 25.58333
+
+# fix age65 or older
+# df[164,]$Age65Plus = 20.9
+
 ```
 
 ```{r echo=TRUE, silent=TRUE}
 names(df)
+
+
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-#
-
-df$Unemployed2026
-
-
-
 
 ```
 
