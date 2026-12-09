@@ -2,7 +2,9 @@
 title: "Variable Importance for Predicting Median Home Prices"
 author: "Joseph Orawiec"
 date: "2026-11-30"
-output: html_document
+output:
+  pdf_document: default
+  html_document: default
 ---
 
 
@@ -214,7 +216,7 @@ ggplot(df, aes(x = CensusRegion, y = AvgTemp)) +
   geom_boxplot(outliers = FALSE) +
   geom_point(position = position_jitterdodge(
       jitter.width = 1,
-      seed = 426
+      seed = 425
     )) + 
   labs(
     title = "Average Temperature by Census Region",
@@ -229,23 +231,11 @@ ggplot(df, aes(x = CensusRegion, y = AvgTemp)) +
 
 west_only = df[df$CensusRegion == "West", ]
 west_only[order(-west_only$AvgTemp), c("County", "State", "AvgTemp")]
+
+# oh it's because hawaii and arizona are included
 ```
 We also inspect it by state but it's a lot harder to read. Everything looks fine here though.
-```{r echo=FALSE}
 
-ggplot(df, aes(x = State, y = AvgTemp)) +
-  geom_boxplot(outliers = FALSE) +
-  geom_point(position = position_jitterdodge(
-      jitter.width = 1.1,
-      seed = 426
-    ), size = 1) + 
-  labs(
-    title = "Average Temperature by State",
-    x = "State",
-    y = "Average Temperature",
-  ) +  theme(axis.text.x = element_text(angle = 90, hjust = 1))
-
-```
 ```{r echo=FALSE}
 temp1 = df %>% filter(as.character(State) <= "Montana") %>% droplevels()
 temp2 = df %>% filter(as.character(State) > "Montana") %>% droplevels()
@@ -253,8 +243,8 @@ temp2 = df %>% filter(as.character(State) > "Montana") %>% droplevels()
 ggplot(temp1, aes(x = State, y = AvgTemp)) +
   geom_boxplot(outliers = FALSE) +
   geom_point(position = position_jitterdodge(
-      jitter.width = 1.1,
-      seed = 426
+      jitter.width = .8,
+      seed = 425
     ), size = 1) + 
   labs(
     title = "Average Temperature by State (A-M)",
@@ -262,11 +252,11 @@ ggplot(temp1, aes(x = State, y = AvgTemp)) +
     y = "Average Temperature",
   ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
-ggplot(temp1, aes(x = State, y = AvgTemp)) +
+ggplot(temp2, aes(x = State, y = AvgTemp)) +
   geom_boxplot(outliers = FALSE) +
   geom_point(position = position_jitterdodge(
-      jitter.width = 1.1,
-      seed = 426
+      jitter.width = .8,
+      seed = 425
     ), size = 1) + 
   labs(
     title = "Average Temperature by State (N-Z)",
@@ -277,8 +267,15 @@ ggplot(temp1, aes(x = State, y = AvgTemp)) +
 ```
 
 ```{r}
+ggplot(df, aes(x = PerCapitaIncome)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(
+    title = "Distribution of Per Capita Income",
+    x = "Per Capita Income ($)",
+    y = "Number of Counties"
+  )
 
-filter(as.character(State) <= "Montana")
+tail(sort(df$PerCapitaIncome))
 ```
 
 ```{r echo=TRUE, silent=TRUE}
