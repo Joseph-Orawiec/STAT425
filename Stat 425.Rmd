@@ -1,5 +1,5 @@
 ---
-title: "Stat 425 Final"
+title: "Variable Importance for Predicting Median Home Prices"
 author: "Joseph Orawiec"
 date: "2026-11-30"
 output: html_document
@@ -53,7 +53,13 @@ library(car)
 
 We seek to see what variables have the most predictive power when it comes to predicting the median home value in a particular county.
 
-We seek to do this primarily with a Lasso Linear Regression and a step wise 
+We seek to do this primarily with a Lasso Linear Regression and a step wise test based procedure.
+
+
+Our data `County Data.csv` was manually gathered by the Fall 2026 class of Stat 425 at the University of Illinois Urbana-Champaign and contains various information about any particular county within the U.S.
+
+We wish to learn about which variables can best predict Median House Price to try and understand what other things besides house features drive house prices.
+The benefit of working on the Median House Price too is it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
 
 # Dataset Description
 
@@ -126,7 +132,7 @@ We proceed to look for structural errors and handle missing values before splitt
 
 ```{r echo=TRUE, silent=TRUE}
 # She made a comment about how one of these was accidentally more by adding an extra 0?
-# but i'm looking at this and it seems fine to me??
+# but i'm looking at this and it seems fine to me?? -Joe
 
 ggplot(df, aes(x = MedianIncome)) +
   geom_histogram(bins = 30, color = "white") +
@@ -155,7 +161,7 @@ tail(sort(df$PerCapitaIncome))
 
 ```
 
-From domain knowledge we know that the bachelor degree rate must be lower than the high school graduation rate.
+From domain knowledge, we know that the bachelor degree rate must be lower than the high school graduation rate so any points above the y=x line likely have values that were accidentally switched during manual data entry.
 
 ```{r echo=FALSE, silent=FALSE}
 ggplot(df, aes(x = HighSchoolRate, y = BachelorRate)) +
@@ -247,6 +253,12 @@ names(df)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
+#
+
+df$Unemployed2026
+
+
+
 
 ```
 
