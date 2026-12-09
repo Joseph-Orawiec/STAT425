@@ -122,7 +122,7 @@ datasummary_skim(df)
 
 ## Data Cleaning and Splitting
 
-We should immediately implement our categorical variables as factors.
+We immediately implement our categorical variables as factors.
 
 ```{r silent=TRUE}
 # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -217,10 +217,11 @@ ggplot(df, aes(x = MedianRent,y = MedianIncome)) +
   )
 
 ```
-We examine the average temperatures by Census region to find nothing unusual.
-Hawaii and Arizona are in the west which are where the 5 counties reside that are away from the majority.
 
 ```{r echo=FALSE}
+# Old markdown text 
+# We examine the average temperatures by Census region to find nothing unusual.
+# Hawaii and Arizona are in the west which are where the 5 counties reside that are away from the majority.
 
 ggplot(df, aes(x = CensusRegion, y = AvgTemp)) +
   geom_boxplot(outliers = FALSE) +
@@ -244,11 +245,11 @@ west_only[order(-west_only$AvgTemp), c("County", "State", "AvgTemp")]
 
 # oh it's because hawaii and arizona are included
 ```
-We also inspect it by state, but everything looks fine here.
 
-```{r echo=FALSE}
+
+```{r silent=TRUE}
 # oh.... i'm knitting and already by including these 2 graphs we're hitting 4 pages.....................
-# this might get cut
+# this should get cut
 
 temp1 = df %>% filter(as.character(State) <= "Montana") %>% droplevels()
 temp2 = df %>% filter(as.character(State) > "Montana") %>% droplevels()
@@ -504,22 +505,12 @@ ggplot(temp, aes(x = unempDiff)) +
 head(temp[order(-temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")])
 head(temp[order(temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")])
 ```
+Even though we are working with 
+
 ```{r silent=TRUE}
-
-
-
-
-
-# Split the data 80/20 with a stratified method
-
-# seed for reproducability
-set.seed(425)
-
-# the split
-split = initial_split(df, prop = 0.80, strata = State)
-
-train_df = training(split)
-test_df  = testing(split)
+ggplot(df, aes(x = MedianHomeValue)) +
+  geom_histogram(bins = 50, color = "white") + 
+  labs()
 ```
 
 
