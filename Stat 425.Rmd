@@ -225,7 +225,7 @@ ggplot(df, aes(x = CensusRegion, y = AvgTemp)) +
 ```
 
 ```{r silent=TRUE}
-# why are there a gap between 5 points and there rest in the west
+# why is there a gap between 5 points and there rest in the west
 
 west_only = df[df$CensusRegion == "West", ]
 west_only[order(-west_only$AvgTemp), c("County", "State", "AvgTemp")]
@@ -246,7 +246,40 @@ ggplot(df, aes(x = State, y = AvgTemp)) +
   ) +  theme(axis.text.x = element_text(angle = 90, hjust = 1))
 
 ```
+```{r echo=FALSE}
+temp1 = df %>% filter(as.character(State) <= "Montana") %>% droplevels()
+temp2 = df %>% filter(as.character(State) > "Montana") %>% droplevels()
 
+ggplot(temp1, aes(x = State, y = AvgTemp)) +
+  geom_boxplot(outliers = FALSE) +
+  geom_point(position = position_jitterdodge(
+      jitter.width = 1.1,
+      seed = 426
+    ), size = 1) + 
+  labs(
+    title = "Average Temperature by State (A-M)",
+    x = "State",
+    y = "Average Temperature",
+  ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+ggplot(temp1, aes(x = State, y = AvgTemp)) +
+  geom_boxplot(outliers = FALSE) +
+  geom_point(position = position_jitterdodge(
+      jitter.width = 1.1,
+      seed = 426
+    ), size = 1) + 
+  labs(
+    title = "Average Temperature by State (N-Z)",
+    x = "State",
+    y = "Average Temperature",
+  ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+```{r}
+
+filter(as.character(State) <= "Montana")
+```
 
 ```{r echo=TRUE, silent=TRUE}
 names(df)
