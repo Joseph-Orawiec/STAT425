@@ -1,6 +1,6 @@
 ---
 title: "Variable Importance for Predicting Median Home Prices"
-author: "Joseph Orawiec"
+author: "Joseph Orawiec, William Teasdale, Arjun Chavan"
 date: "2026-11-30"
 output:
   pdf_document: default
@@ -270,91 +270,92 @@ ggplot(temp2, aes(x = State, y = AvgTemp)) +
   ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ```
-We also proceed to clean the data in some other places.
-```{r}
+We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, a wrong percentage for age65Plus, and cross referencing labor statistics against eachother to find champaign's countys unemployed persons to be too high.
+```{r silent=TRUE}
 # I wanted to inspect the individual histograms for the numerical variables more closely, because it's pretty hard to read in that little summary all the way at the top
 # these are more for us to just see, so i'm not labelling titles
 
 ggplot(df, aes(x = PovertyRate)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("PovertyRate", tail(sort(df$PovertyRate)))
 cat("\n")
 
 
 
 ggplot(df, aes(x = MedianHomeValue)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("MedianHomeValue", tail(sort(df$MedianHomeValue)))
 cat("\n")
 
 ggplot(df, aes(x = MedianRent)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("MedianRent", tail(sort(df$MedianRent)))
 cat("\n")
 
 ggplot(df, aes(x = CommuteTime)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("CommuteTime", tail(sort(df$CommuteTime)))
 cat("\n")
 
 ggplot(df, aes(x = UnempRate2025)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("UnempRate2025", tail(sort(df$UnempRate2025)))
 cat("\n")
 
 ggplot(df, aes(x = LaborForce2026)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("LaborForce2026", tail(sort(df$LaborForce2026)))
 cat("\n")
 
 ggplot(df, aes(x = Unemployed2026)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("Unemployed2026", tail(sort(df$Unemployed2026)))
 cat("\n")
 ggplot(df, aes(x = UnempRate2026)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("UnempRate2026", tail(sort(df$UnempRate2026)))
 cat("\n")
 ggplot(df, aes(x = BachelorRate)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("BachelorRate", tail(sort(df$BachelorRate)))
 cat("\n")
 ggplot(df, aes(x = HighSchoolRate)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("HighSchoolRate", tail(sort(df$HighSchoolRate)))
 cat("\n")
 ggplot(df, aes(x = Age65Plus)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("Age65Plus", tail(sort(df$Age65Plus)))
 cat("\n")
 ggplot(df, aes(x = Under18)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("Under18", tail(sort(df$Under18)))
 cat("\n")
 ggplot(df, aes(x = HomeownershipRate)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("HomeownershipRate", tail(sort(df$HomeownershipRate)))
 cat("\n")
 ggplot(df, aes(x = BroadbandRate)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("BroadbandRate", tail(sort(df$BroadbandRate)))
 cat("\n")
 ggplot(df, aes(x = UninsuredRate)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("UninsuredRate", tail(sort(df$UninsuredRate)))
 cat("\n")
 ggplot(df, aes(x = AvgTemp)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("AvgTemp", tail(sort(df$AvgTemp)))
 cat("\n")
 ggplot(df, aes(x = AnnualPrecip)) +
-  geom_histogram(bins = 30, color = "white") +
+  geom_histogram(bins = 50, color = "white") 
 cat("AnnualPrecip", tail(sort(df$AnnualPrecip)))
 
 
 # OKAY
-# i'm glad i did that
 # MedianHomeValue has a problem, the professor likely switched the two?
+head(df[order(-df$MedianHomeValue), c("County", "State", "MedianHomeValue")])
+
 
 # commute time has a problem
 head(df[order(-df$CommuteTime), c("County", "State", "CommuteTime")])
@@ -390,33 +391,114 @@ head(df[order(df$HighSchoolRate), c("County", "State", "HighSchoolRate")])
 ```
 
 ```{r silent=TRUE}
-
-
-head(df[order(df$HomeownershipRate), c("County", "State", "HomeownershipRate")])
-
-head(df[order(-df$CommuteTime), c("County", "State", "CommuteTime")])
-
+# fix medianhomevalue
+df[29, ]$MedianHomeValue = 675550
 
 # fix commute time
-df[83,]$CommuteTime 25.58333
+df[83,]$CommuteTime = 25.58333
 
 # fix age65 or older
-# df[164,]$Age65Plus = 20.9
+df[164,]$Age65Plus = 20.9
 
+
+ggplot(df, aes(x = MedianHomeValue)) +
+  geom_histogram(bins = 50, color = "white")
+
+ggplot(df, aes(x = CommuteTime)) +
+  geom_histogram(bins = 50, color = "white")
+
+ggplot(df, aes(x = Age65Plus)) +
+  geom_histogram(bins = 50, color = "white")
+
+```
+```{r silent=TRUE}
+# yeah seems fine
+ggplot(df[df$LaborForce2026 < 50000, ], aes(x = LaborForce2026)) +
+  geom_histogram(bins = 50, color = "white")
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+# because for 2026 we're given the labor force, the unemployed and the rate, we can cross reference them against each other
+# employed + unemployed make up the entire labor force which means 
+# unemployed / laborforce = unemployed rate
+
+temp = df
+temp$unempDiff = 100 * (temp$Unemployed2026 / temp$LaborForce2026) - temp$UnempRate2026
+
+# the difference in percent should be relatively close
+# in fact... it should only ever be +- 0.05 off at maximum
+# percentages are only ever rounded to ##.# which means the worst case scenario is something like
+# 1.049 -> 1.0 with a difference of 0.049
+# 1.051 -> 1.1 with a difference of 0.049 the other way
+
+ggplot(temp, aes(x = unempDiff)) +
+  geom_histogram(bins = 50, color = "white")
+# ok 35 percent is a lot
+
+
+head(temp[order(-temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")], 6)
+head(temp[order(temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")], 6)
+# that's... incredibly odd. I wonder if that was on purpose
+
+
+
+# https://fred.stlouisfed.org/categories/27948
+# https://fred.stlouisfed.org/series/ILCHAM9URN
+# https://fred.stlouisfed.org/series/LAUCN170190000000006A
+# unfortunately this site isn't giving all 3 parts monthly but also, the unemployment rate cannot be 39.9 percent
+# the unemployment rate for may 2026 is right for sure, at least FRED agrees
+# digging further, i came across
+# https://www.bls.gov/regions/midwest/il_champaign_msa.htm#eag_il_champaign_msa.f.1
+# giving https://data.bls.gov/timeseries/LAUMT171658000000006?amp%253bdata_tool=XGtable&output_view=data&include_graphs=true
+# so i'm just going to use those
+
+df[704,]$Unemployed2026 = 4832 
+df[704,]$LaborForce2026 = 122546
+df[704,]$UnempRate2026 = 3.9
+
+
+
+# these are really so marginal that these likely don't matter at all
+# these are off by nothing really major, the unemployed persons for champaign was very likely off by a figure though
+
+# https://fred.stlouisfed.org/series/MSOKLFN
+# https://fred.stlouisfed.org/series/MSOKURN
+# https://fred.stlouisfed.org/series/LAUCN281050000000004
+
+df[225,]$Unemployed2026 = 831
+df[225,]$LaborForce2026 = 22691
+
+# https://fred.stlouisfed.org/series/TNHANC7LFN
+# https://fred.stlouisfed.org/series/LAUCN470670000000004
+# https://fred.stlouisfed.org/series/TNHANC7URN
+df[482,]$Unemployed2026 = 115
+df[482,]$LaborForce2026 = 2422
+
+# https://fred.stlouisfed.org/series/KSSHER1LFN
+# https://fred.stlouisfed.org/series/LAUCN201810000000004
+# https://fred.stlouisfed.org/series/KSSHER1URN
+df[341,]$Unemployed2026 = 100
+df[341,]$LaborForce2026 = 2991
+
+```
+
+```{r silent=TRUE}
+# recalculate
+
+temp = df
+temp$unempDiff = 100 * (temp$Unemployed2026 / temp$LaborForce2026) - temp$UnempRate2026
+
+ggplot(temp, aes(x = unempDiff)) +
+  geom_histogram(bins = 50, color = "white") +
+  geom_vline(xintercept = c(-0.05, 0.05), linetype = "dashed", color = "red")
 ```
 
 ```{r echo=TRUE, silent=TRUE}
 names(df)
-
-
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
 ```
 
 
