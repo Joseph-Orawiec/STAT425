@@ -38,6 +38,7 @@ knitr::opts_hooks$set(silent = function(options) {
 #   "dplyr",
 #   "faraway",
 #   "car"
+#   "rsample"
 # ))
 
 
@@ -49,6 +50,7 @@ library(caret)
 library(dplyr)
 library(faraway)
 library(car)
+library(rsample)
 ```
 
 # Introduction
@@ -123,6 +125,12 @@ datasummary_skim(df)
 We should immediately implement our categorical variables as factors.
 
 ```{r silent=TRUE}
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+# pro tip, the headers we make in rmarkdown are collapsable
+# data cleaning and splitting goes on for a LONG time
+# all you need to know is that our data frames are called
+# "df_train" "x_train" "y_train"
+# "df_test" "x_test" "y_test"
 
 df$MetroStatus = as.factor(df$MetroStatus)
 df$State = as.factor(df$State)
@@ -270,7 +278,7 @@ ggplot(temp2, aes(x = State, y = AvgTemp)) +
   ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ```
-We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, a wrong percentage for age65Plus, and cross referencing labor statistics against eachother to find champaign's countys unemployed persons to be too high.
+We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, a wrong percentage for age65Plus, and cross referencing labor statistics against eachother to find champaign's county's unemployed persons to be too high.
 ```{r silent=TRUE}
 # I wanted to inspect the individual histograms for the numerical variables more closely, because it's pretty hard to read in that little summary all the way at the top
 # these are more for us to just see, so i'm not labelling titles
@@ -353,7 +361,7 @@ cat("AnnualPrecip", tail(sort(df$AnnualPrecip)))
 
 
 # OKAY
-# MedianHomeValue has a problem, the professor likely switched the two?
+# MedianHomeValue has a problem, the professor likely switched the two and just misremembered?
 head(df[order(-df$MedianHomeValue), c("County", "State", "MedianHomeValue")])
 
 
@@ -492,10 +500,48 @@ temp$unempDiff = 100 * (temp$Unemployed2026 / temp$LaborForce2026) - temp$UnempR
 ggplot(temp, aes(x = unempDiff)) +
   geom_histogram(bins = 50, color = "white") +
   geom_vline(xintercept = c(-0.05, 0.05), linetype = "dashed", color = "red")
+
+head(temp[order(-temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")])
+head(temp[order(temp$unempDiff), c("County", "State", "unempDiff", "Unemployed2026", "LaborForce2026", "UnempRate2026")])
+```
+```{r silent=TRUE}
+
+
+
+
+
+# Split the data 80/20 with a stratified method
+
+# seed for reproducability
+set.seed(425)
+
+# the split
+split = initial_split(df, prop = 0.80, strata = State)
+
+train_df = training(split)
+test_df  = testing(split)
+```
+
+
+Upon further inspection, Rhode Island has only 1 row dedicated to it. While we can group factors with few rows together into an `Other` category, this is fairly arbitrary and doesn't make much sense to group Vermont with Hawaii.
+We proceed to split the data 80/20 stratifying along the `State` predictor since we have only a few rows per state like Wyoming, Vermont, and Rhode Island.
+```{r silent=TRUE}
+# Split the data 80/20 with a stratified method
+
+# seed for reproducability
+set.seed(425)
+
+# the split
+split = initial_split(df, prop = 0.80, strata = State)
+
+train_df = training(split)
+test_df  = testing(split)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
 names(df)
+
+df[df$State == "Hawaii", ]
 ```
 
 ```{r echo=TRUE, silent=TRUE}
