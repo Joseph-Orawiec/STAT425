@@ -42,9 +42,10 @@ knitr::opts_hooks$set(silent = function(options) {
 #   "caret",
 #   "dplyr",
 #   "faraway",
-#   "car"
-#   "rsample"
-#   "glmnet"
+#   "car",
+#   "rsample",
+#   "glmnet",
+#   "lmtest"
 # ))
 
 
@@ -58,6 +59,7 @@ library(faraway)
 library(car)
 library(rsample)
 library(glmnet)
+library(lmtest)
 ```
 
 # Introduction
@@ -561,8 +563,9 @@ This means we should group rare states into an `Other` category in order to prev
 ```{r silent=TRUE}
 # 50 states which means if we had an even amount for all of them, each would represent 2%
 # a rare state would probably make up less than 1% of our dataset then. I think that's reasonable
+# also if theres a state in the test set that isn't in our train split, we need to handle that
 
-rare_states = names(table(df_train$State)[table(df_train$State) < nrow(df_train) * 0.01])
+keep_states = names(table(df_train$State)[table(df_train$State) > nrow(df_train) * 0.01])
 
 df_train$State = as.character(df_train$State)
 df_test$State = as.character(df_test$State)
@@ -570,16 +573,16 @@ x_train$State = as.character(x_train$State)
 x_test$State = as.character(x_test$State)
 
 # group and mark these as other
-df_train$State[df_train$State %in% rare_states] = "Other"
-df_test$State[df_test$State %in% rare_states] = "Other"
-x_train$State[x_train$State %in% rare_states] = "Other"
-x_test$State[x_test$State %in% rare_states] = "Other"
+df_train$State[!df_train$State %in% keep_states] = "Other"
+df_test$State[!df_test$State %in% keep_states] = "Other"
+x_train$State[!x_train$State %in% keep_states] = "Other"
+x_test$State[!x_test$State %in% keep_states] = "Other"
 
 
 df_train$State = as.factor(df_train$State)
-df_test$State = as.factor(df_test$State)
-x_train$State = as.factor(x_train$State)
-x_test$State = as.factor(x_test$State)
+df_test$State = factor(df_test$State, levels = levels(df_train$State))
+x_train$State = factor(x_train$State, levels = levels(df_train$State))
+x_test$State = factor(x_test$State, levels = levels(df_train$State))
 ```
 
 
@@ -730,7 +733,7 @@ cv_lasso
 ```
 Since we're not chasing the lowest RMSE, we prefer the largest lambda within 1 standard deviation and shows us that the non-zero coefficients are as so.
 
-```{r echo=FALSE}
+```{r echo=FALSE, warning=FALSE}
 coefs = coef(cv_lasso)
 
 coefs = data.frame(
@@ -747,9 +750,45 @@ coefs[order(-coefs$Coefficient), ]
 # broadband rate is a bit off
 # statekansas????
 # state illinois makes sense because of chicago
+
+
+
+# testing on test
+lasso_x_test = model.matrix(logMedianHomeValue ~ ., data = df_test)[, -1]
+lasso_pred = predict(cv_lasso, lasso_x_test, s = "lambda.1se")
+
+
+sqrt(mean((exp(df_test$logMedianHomeValue) - exp(lasso_pred))^2))
+
 ```
 
+
+
+We can test the Lasso model by extracting the coefficients and building a OLS model based on it to find that all our classic (4) assumptions are violated.
+
 ```{r echo=TRUE, silent=TRUE}
+
+# get coefs
+lasso_coefs = coef(cv_lasso, s = "lambda.1se")
+selected_vars = rownames(lasso_coefs)[lasso_coefs[, 1] != 0]
+selected_vars = setdiff(selected_vars, "(Intercept)")
+
+post_lasso_df = as.data.frame(lasso_x_train[, selected_vars, drop = FALSE])
+post_lasso_df$logMedianHomeValue = lasso_y_train
+
+# 3. Refit as a standard linear model
+post_lasso_lm = lm(logMedianHomeValue ~ ., data = post_lasso_df)
+
+
+# non-constant variance
+bptest(post_lasso_lm)
+
+# normality
+shapiro.test(residuals(post_lasso_lm))
+
+# uncorrelated errors
+dwtest(post_lasso_lm)
+
 
 ```
 
