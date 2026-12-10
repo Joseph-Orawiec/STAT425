@@ -44,6 +44,7 @@ knitr::opts_hooks$set(silent = function(options) {
 #   "faraway",
 #   "car"
 #   "rsample"
+#   "glmnet"
 # ))
 
 
@@ -56,6 +57,7 @@ library(dplyr)
 library(faraway)
 library(car)
 library(rsample)
+library(glmnet)
 ```
 
 # Introduction
@@ -549,6 +551,8 @@ y_test = df_test$MedianHomeValue
 ```
 
 # Models
+
+## Pre-fitting Transformation
 We would like to remedy the Non-normality and non-constant variance issue before fitting models. We proceed to find out the best transformation to use via a Box-Cox on a full linear model alongside with a full linear model on a stratified 5-Fold Cross Validation on the training set.
 
 This means we should group rare states into an `Other` category in order to prevent our model from potentially running into unseen levels.
@@ -641,19 +645,24 @@ for (i in seq_len(nrow(folds))) {
     maxs[1] = rmse1
     maxs[2] = rmse2
     maxs[3] = rmse3
+    cv_models[[1]] = model_base
+    cv_models[[2]] = model_root
+    cv_models[[3]] = model_log
   }
   
   if (rmse1 < maxs[1]){
     cv_models[[1]] = model_base
+    maxs[1] = rmse1
   }
-  
   
   if (rmse2 < maxs[2]){
     cv_models[[2]] = model_root
+    maxs[2] = rmse2
   }
   
   if (rmse3 < maxs[3]){
     cv_models[[3]] = model_log
+    maxs[3] = rmse3
   }
   
 }
@@ -662,11 +671,6 @@ for (i in seq_len(nrow(folds))) {
 cv_results
 apply(cv_results[, -1], 2, mean)
 
-# test
-rmse1 = sqrt(mean((test_split$price - predict(model_base, test_split))^2))
-rmse2 = sqrt(mean((test_split$price - predict(model_root, test_split)^2)^2))
-rmse3 = sqrt(mean((test_split$price - exp(predict(model_log, test_split)))^2))
-
 
 # cleaning up after myself
 df_train[, c("root_median", "log_median")] = NULL
@@ -674,7 +678,7 @@ df_train[, c("root_median", "log_median")] = NULL
 ```
 
 Our box cox graph strongly suggests a logarithmic transformation and we will proceed with it because we value our Interpretability of our results and predictors more than our predictive power of the model.
-```{r silent=TRUE}
+```{r echo=FALSE}
 boxCox(lm(MedianHomeValue ~ ., df_train))
 
 
@@ -690,8 +694,59 @@ y_test = log(y_test)
 df_train$MedianHomeValue = NULL
 df_test$MedianHomeValue = NULL
 ```
+## Lasso
+We use 5-fold stratified cross validation on `logMedianHomeValue` in order to find the best lambda parameter.
 
-```{r echo=TRUE, silent=TRUE}
+```{r silent=TRUE}
+set.seed(410) 
+
+# Proceed with 5 fold cross validation
+folds = vfold_cv(df_train, v = 5, strata = logMedianHomeValue)
+
+
+# getting the fold id's to feed into the cv.glmnet function
+
+fold_ids = rep(NA, nrow(df_train))
+
+for (i in seq_len(nrow(folds))) {
+  
+  validation_ids = complement(folds$splits[[i]])
+  fold_ids[validation_ids] = i 
+}
+
+
+
+# setting it up
+lasso_x_train = model.matrix(logMedianHomeValue ~., df_train)[, -1]
+lasso_y_train = df_train$logMedianHomeValue
+
+
+cv_lasso = cv.glmnet(lasso_x_train, lasso_y_train, alpha = 1, foldid = fold_ids, standardize = TRUE)
+
+# examining
+coef(cv_lasso)
+cv_lasso
+
+```
+Since we're not chasing the lowest RMSE, we prefer the largest lambda within 1 standard deviation and shows us that the non-zero coefficients are as so.
+
+```{r echo=FALSE}
+coefs = coef(cv_lasso)
+
+coefs = data.frame(
+  Variable = rownames(coefs),
+  Coefficient = as.numeric(coefs)
+)
+
+coefs = coefs[coefs$Coefficient != 0, ]
+
+coefs[order(-coefs$Coefficient), ]
+
+# censusregionwest is fair, that includes california
+# don't know what's in the pacific
+# broadband rate is a bit off
+# statekansas????
+# state illinois makes sense because of chicago
 ```
 
 ```{r echo=TRUE, silent=TRUE}
@@ -714,9 +769,7 @@ df_test$MedianHomeValue = NULL
 
 ```
 
-```{r echo=TRUE, silent=TRUE}
-
-```
+## Testing Based Criterion
 
 ```{r echo=TRUE, silent=TRUE}
 
