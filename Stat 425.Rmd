@@ -697,7 +697,9 @@ y_test = log(y_test)
 df_train$MedianHomeValue = NULL
 df_test$MedianHomeValue = NULL
 ```
+
 ## Lasso
+
 We use 5-fold stratified cross validation on `logMedianHomeValue` in order to find the best lambda parameter.
 
 ```{r silent=TRUE}
