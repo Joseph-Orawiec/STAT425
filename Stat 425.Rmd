@@ -68,7 +68,7 @@ We seek to determine which variables have the most explanatory power when consid
 
 We seek to do this primarily with a Lasso linear regression and a stepwise test-based procedure.
 
-Our data `County Data.csv` was manually gathered by the Fall 2026 class of Stat 425 at the University of Illinois Urbana-Champaign and contains various information about many counties within the U.S.
+Our data `County Data.csv` was manually gathered by the Fall 2026 class of STAT 425 at the University of Illinois Urbana-Champaign and contains various information about many counties within the U.S.
 
 We wish to learn about which variables can best predict our response, Median House Price, to try to understand what aspects about counties best explain their respecting home values.
 The benefit of working on the Median House Price is that it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
@@ -763,7 +763,7 @@ sqrt(mean((exp(df_test$logMedianHomeValue) - exp(lasso_pred))^2))
 
 ```
 
-We can test the Lasso model by extracting the coefficients and building a OLS model based on it to find that all our classic (4) assumptions are violated.
+We can test the Lasso model by extracting the coefficients and building a OLS model based on it to find that all our classic (four) assumptions are violated.
 
 ```{r echo=TRUE, silent=TRUE}
 
@@ -807,14 +807,28 @@ dwtest(post_lasso_lm)
 
 ```
 
-## Testing Based Criterion
+## Testing-Based Criterion
+
+We fit linear models using forward AIC, BIC, and p-value-based variable selection.
 
 ```{r echo=TRUE, silent=TRUE}
+#AIC and BIC models
+full_linmod <- lm(logMedianHomeValue ~ ., data = df_train) 
+null_linmod <- lm(logMedianHomeValue ~ 1, data = df_train) 
 
+#forward because we want fewer variables--ideally just the most important ones
+forward_AIC_mod <- step(null_linmod, scope = list(lower = ~1, upper = formula(full_linmod)), 
+                        direction = "forward", k = 2, trace = 0)
+
+forward_BIC_mod <- step(null_linmod, scope = list(lower = ~1, upper = formula(full_linmod)), 
+                        direction = "forward", k = log(nrow(df_train)), trace = 0)
+
+formula(forward_AIC_mod)
+formula(forward_BIC_mod)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-
+#P-value variable selection
 ```
 
 ```{r echo=TRUE, silent=TRUE}
@@ -851,12 +865,28 @@ dwtest(post_lasso_lm)
 
 # Examining Model
 
-This model shows this
-This model shows this
+Forward selection with AIC selects MedianRent, State, PovertyRate, BachelorRate, CensusDivision, BroadbandRate, CommuteTime, AnnualPrecip, 
+HomeownershipRate, MedianIncome, Under18, UninsuredRate, AvgTemp, and Age65Plus, for a total of 14 predictors. We fail to reject the null hypothesis for the Breusch-Pagan test, so we lack reason to suspect non-constant variance. We reject the null hypothesis for the Shapiro-Wilk test, indicating non-normality. We fail to reject the null hypothesis for the Durbin-Watson test, so we lack evidence that there is autocorrelation of errors.
+
+Forward selection with BIC selects MedianRent, PovertyRate, CensusRegion, BroadbandRate, BachelorRate, CommuteTime, AnnualPrecip, and HomeownershipRate, for a total of eight predictors. This is expected because BIC uses a harsher penalty than AIC. We fail to reject the null hypothesis for the Breusch-Pagan test, meaning we lack evidence of non-constant variance. We reject the null hypothesis for the Shapiro-Wilk test, suggesting that we have non-normality. We reject the null hypothesis for the Durbin-Watson test, suggesting autocorrelation of errors.
+
+**examine p-value mod here**
 
 
 ```{r echo=TRUE, silent=TRUE}
+#test AIC and BIC models
 
+#non-constant variance
+bptest(forward_AIC_mod)
+bptest(forward_BIC_mod)
+
+#non-normality
+shapiro.test(residuals(forward_AIC_mod))
+shapiro.test(residuals(forward_BIC_mod))
+
+#uncorrelated errors
+dwtest(forward_AIC_mod)
+dwtest(forward_BIC_mod)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
