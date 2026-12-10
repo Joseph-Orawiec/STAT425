@@ -64,15 +64,14 @@ library(lmtest)
 
 # Introduction
 
-We seek to see what variables have the most predictive power when it comes to predicting the median home value in a particular county.
+We seek to determine which variables have the most explanatory power when considering median home value in a particular county.
 
-We seek to do this primarily with a Lasso Linear Regression and a step wise test based procedure.
+We seek to do this primarily with a Lasso linear regression and a stepwise test-based procedure.
 
+Our data `County Data.csv` was manually gathered by the Fall 2026 class of Stat 425 at the University of Illinois Urbana-Champaign and contains various information about many counties within the U.S.
 
-Our data `County Data.csv` was manually gathered by the Fall 2026 class of Stat 425 at the University of Illinois Urbana-Champaign and contains various information about any particular county within the U.S.
-
-We wish to learn about which variables can best predict Median House Price to try and understand what other things besides house features drive house prices.
-The benefit of working on the Median House Price too is it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
+We wish to learn about which variables can best predict our response, Median House Price, to try to understand what aspects about counties best explain their respecting home values.
+The benefit of working on the Median House Price is that it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
 
 # Dataset Description
 
@@ -283,7 +282,7 @@ ggplot(temp2, aes(x = State, y = AvgTemp)) +
   ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ```
-We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, a wrong percentage for age65Plus, and cross referencing labor statistics against eachother to find champaign's county's unemployed persons to be too high.
+We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, an incorrect percentage for age65Plus, and by cross referencing labor statistics against each other, we find Champaign County's unemployed persons to be too high.
 ```{r silent=TRUE}
 # I wanted to inspect the individual histograms for the numerical variables more closely, because it's pretty hard to read in that little summary all the way at the top
 # these are more for us to just see, so i'm not labelling titles
@@ -530,7 +529,7 @@ ggplot(df, aes(x = MedianHomeValue)) +
   )
 
 ```
-We proceed to stratify alongside the `Median Home Price` because it's still very much right skewed and we'd like our 2 datasets to be balanced.
+We proceed to stratify alongside the `Median Home Price` because it is still very much right-skewed and we would like our two datasets to be balanced.
 
 ```{r silent=TRUE}
 # Split the data 80/20 with a stratified method
@@ -555,7 +554,7 @@ y_test = df_test$MedianHomeValue
 # Models
 
 ## Pre-fitting Transformation
-We would like to remedy the Non-normality and non-constant variance issue before fitting models. We proceed to find out the best transformation to use via a Box-Cox on a full linear model alongside with a full linear model on a stratified 5-Fold Cross Validation on the training set.
+We would like to remedy the non-normality and non-constant variance issue before fitting models. We proceed to find out the best transformation to use via a Box-Cox procedure on a full linear model alongside with a full linear model on a stratified 5-Fold Cross Validation on the training set.
 
 This means we should group rare states into an `Other` category in order to prevent our model from potentially running into unseen levels.
 
@@ -680,7 +679,7 @@ df_train[, c("root_median", "log_median")] = NULL
 
 ```
 
-Our box cox graph strongly suggests a logarithmic transformation and we will proceed with it because we value our Interpretability of our results and predictors more than our predictive power of the model.
+Our Box-Cox graph strongly suggests a logarithmic transformation, with which we will proceed because we value the interpretability of our results and predictors more than the predictive power of our model.
 ```{r echo=FALSE}
 boxCox(lm(MedianHomeValue ~ ., df_train))
 
@@ -733,7 +732,7 @@ coef(cv_lasso)
 cv_lasso
 
 ```
-Since we're not chasing the lowest RMSE, we prefer the largest lambda within 1 standard deviation and shows us that the non-zero coefficients are as so.
+Since we are not chasing the lowest RMSE, we prefer the largest lambda within one standard deviation of the minimum CV error, which gives us the non-zero coefficients below.
 
 ```{r echo=FALSE, warning=FALSE}
 coefs = coef(cv_lasso)
@@ -763,8 +762,6 @@ lasso_pred = predict(cv_lasso, lasso_x_test, s = "lambda.1se")
 sqrt(mean((exp(df_test$logMedianHomeValue) - exp(lasso_pred))^2))
 
 ```
-
-
 
 We can test the Lasso model by extracting the coefficients and building a OLS model based on it to find that all our classic (4) assumptions are violated.
 
