@@ -64,13 +64,13 @@ library(lmtest)
 
 # Introduction
 
-We seek to determine which variables have the most explanatory power when considering median home value in a particular county.
+We seek a model that selects only those variables that have the most explanatory power when considering median home value in a particular county.
 
-We seek to do this primarily with a Lasso linear regression and a stepwise test-based procedure.
+We seek to do this primarily with Lasso linear regression and multiple stepwise forward selection procedures.
 
 Our data `County Data.csv` was manually gathered by the Fall 2026 class of STAT 425 at the University of Illinois Urbana-Champaign and contains various information about many counties within the U.S.
 
-We wish to learn about which variables can best predict our response, Median House Price, to try to understand what aspects about counties best explain their respecting home values.
+We wish to learn about which variables can best predict our response, Median House Price, to try to understand what aspects about counties best explain their respective home values.
 The benefit of working on the Median House Price is that it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
 
 # Dataset Description
@@ -763,7 +763,7 @@ sqrt(mean((exp(df_test$logMedianHomeValue) - exp(lasso_pred))^2))
 
 ```
 
-We can test the Lasso model by extracting the coefficients and building a OLS model based on it to find that all our classic (four) assumptions are violated.
+We can test the Lasso model by extracting the coefficients and building a OLS model based on it to find that all four classic regression assumptions are violated.
 
 ```{r echo=TRUE, silent=TRUE}
 
@@ -792,7 +792,7 @@ dwtest(post_lasso_lm)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-
+summary(post_lasso_lm)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
@@ -887,17 +887,6 @@ formula(forward_BIC_mod)
 Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC.
 
 
-AIC diagnostics: 
-We fail to reject the null hypothesis for the Breusch-Pagan test because $BP = 43.224$ and $p = 0.7722 > 0.05 = \alpha$, so we lack reason to suspect non-constant variance. 
-We reject the null hypothesis for the Shapiro-Wilk test because $W = 0.87014$ and $p < 2.2 \times 10^{-16} < 0.05 = \alpha$, indicating non-normality. 
-We fail to reject the null hypothesis for the Durbin-Watson test because $DW = 1.7676$ and $p = 0.8296 > 0.05 = \alpha$, so we lack evidence that there is autocorrelation of errors.
-
-BIC diagnostics: 
-We fail to reject the null hypothesis for the Breusch-Pagan test because $BP = 4.8784$ and $p = 0.8992 > 0.05 = \alpha$, meaning we lack evidence of non-constant variance. 
-We reject the null hypothesis for the Shapiro-Wilk test because $W = 0.91613$ and $p < 2.2 \times 10^{-16} < 0.05 = \alpha$, suggesting that we have non-normality. 
-We reject the null hypothesis for the Durbin-Watson test because $DW = 1.6527$ and $p = 1.722 \times 10^{-5} < 0.05 = \alpha$, suggesting autocorrelation of errors.
-
-
 
 ```{r echo=TRUE, silent=TRUE}
 
@@ -906,7 +895,11 @@ We reject the null hypothesis for the Durbin-Watson test because $DW = 1.6527$ a
 ## Testing-Based Variable Selection
 
 ```{r echo=TRUE, silent=TRUE}
+#perform selection using p-values
+```
 
+```{r echo=TRUE, silent=TRUE}
+#perform tests on p-val model
 ```
 
 ```{r echo=TRUE, silent=TRUE}
@@ -928,11 +921,27 @@ We reject the null hypothesis for the Durbin-Watson test because $DW = 1.6527$ a
 ```{r echo=TRUE, silent=TRUE}
 
 ```
+**show which variables it selects, mention results of tests**
 
-```{r echo=TRUE, silent=TRUE}
+# Results and Interpretation
+We use significance level $\alpha = 0.05$ for the following testing procedures.
 
-```
-# Examining Model
+Lasso Diagnostics/Fit: We reject the null hypothesis of the Breusch-Pagan test because $BP = 30.152$ and $p = 0.0015$, so we have reason to believe there is non-constant variance.
+We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.89609$ and $p < 2.2 \times 10^{-16}$, so there is evidence of non-normality.
+We reject the null hypothesis of the Durbin-Watson test because $DW = 1.6559$ and $p = 1.97 \times 10^{-5}$, so there is evidence of autocorrelation of errors. The Lasso regression has adjusted $R^2 = 0.8018$.
+
+AIC Diagnostics/Fit: 
+We fail to reject the null hypothesis of the Breusch-Pagan test because $BP = 43.224$ and $p = 0.7722$, so we lack reason to suspect non-constant variance. 
+We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.87014$ and $p < 2.2 \times 10^{-16}$, indicating non-normality. 
+We fail to reject the null hypothesis of the Durbin-Watson test because $DW = 1.7676$ and $p = 0.8296$, so we lack evidence that there is autocorrelation of errors. The model with variables chosen by forward selection with AIC has adjusted $R^2 = 0.8263$.
+
+BIC Diagnostics/Fit: 
+We fail to reject the null hypothesis of the Breusch-Pagan test because $BP = 4.8784$ and $p = 0.8992$, meaning we lack evidence of non-constant variance. 
+We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.91613$ and $p < 2.2 \times 10^{-16}$, suggesting that we have non-normality.
+We reject the null hypothesis of the Durbin-Watson test because $DW = 1.6527$ and $p = 1.722 \times 10^{-5}$, suggesting autocorrelation of errors. The model with variables chose by forward selection with BIC has adjusted $R^2 = 0.7925$.
+
+P-value Diagnostics/Fit:
+
 # Discussion
 
 We will not be using this model to make predictions or to confirm variable importance.
