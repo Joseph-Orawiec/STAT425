@@ -803,13 +803,10 @@ dwtest(post_lasso_lm)
 
 ```
 
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-## Testing-Based Criterion
+## Criterion-Based Variable Selection
 
 We fit linear models using forward AIC, BIC, and p-value-based variable selection.
+
 
 ```{r echo=TRUE, silent=TRUE}
 #AIC and BIC models
@@ -822,56 +819,21 @@ forward_AIC_mod <- step(null_linmod, scope = list(lower = ~1, upper = formula(fu
 
 forward_BIC_mod <- step(null_linmod, scope = list(lower = ~1, upper = formula(full_linmod)), 
                         direction = "forward", k = log(nrow(df_train)), trace = 0)
-
-formula(forward_AIC_mod)
-formula(forward_BIC_mod)
 ```
 
-```{r echo=TRUE, silent=TRUE}
-#P-value variable selection
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
+```{r echo=FALSE}
+data.frame(
+  Model = c("Forward AIC", "Forward BIC"),
+  Coefficients = c(length(coef(forward_AIC_mod)), length(coef(forward_BIC_mod))),
+  AIC = c(AIC(forward_AIC_mod), AIC(forward_BIC_mod)),
+  BIC = c(BIC(forward_AIC_mod), BIC(forward_BIC_mod)),
+  Adj_R2 = c(summary(forward_AIC_mod)$adj.r.squared, summary(forward_BIC_mod)$adj.r.squared)
+)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
 
 ```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-# Examining Model
-
-Forward selection with AIC selects MedianRent, State, PovertyRate, BachelorRate, CensusDivision, BroadbandRate, CommuteTime, AnnualPrecip, 
-HomeownershipRate, MedianIncome, Under18, UninsuredRate, AvgTemp, and Age65Plus, for a total of 14 predictors. We fail to reject the null hypothesis for the Breusch-Pagan test, so we lack reason to suspect non-constant variance. We reject the null hypothesis for the Shapiro-Wilk test, indicating non-normality. We fail to reject the null hypothesis for the Durbin-Watson test, so we lack evidence that there is autocorrelation of errors.
-
-Forward selection with BIC selects MedianRent, PovertyRate, CensusRegion, BroadbandRate, BachelorRate, CommuteTime, AnnualPrecip, and HomeownershipRate, for a total of eight predictors. This is expected because BIC uses a harsher penalty than AIC. We fail to reject the null hypothesis for the Breusch-Pagan test, meaning we lack evidence of non-constant variance. We reject the null hypothesis for the Shapiro-Wilk test, suggesting that we have non-normality. We reject the null hypothesis for the Durbin-Watson test, suggesting autocorrelation of errors.
-
-**examine p-value mod here**
-
 
 ```{r echo=TRUE, silent=TRUE}
 #test AIC and BIC models
@@ -917,6 +879,60 @@ dwtest(forward_BIC_mod)
 
 ```
 
+Forward selection using AIC and BIC select the following variables respectively:
+```{r echo=FALSE}
+formula(forward_AIC_mod)
+formula(forward_BIC_mod)
+```
+Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC.
+
+
+AIC diagnostics: 
+We fail to reject the null hypothesis for the Breusch-Pagan test because $BP = 43.224$ and $p = 0.7722 > 0.05 = \alpha$, so we lack reason to suspect non-constant variance. 
+We reject the null hypothesis for the Shapiro-Wilk test because $W = 0.87014$ and $p < 2.2 \times 10^{-16} < 0.05 = \alpha$, indicating non-normality. 
+We fail to reject the null hypothesis for the Durbin-Watson test because $DW = 1.7676$ and $p = 0.8296 > 0.05 = \alpha$, so we lack evidence that there is autocorrelation of errors.
+
+BIC diagnostics: 
+We fail to reject the null hypothesis for the Breusch-Pagan test because $BP = 4.8784$ and $p = 0.8992 > 0.05 = \alpha$, meaning we lack evidence of non-constant variance. 
+We reject the null hypothesis for the Shapiro-Wilk test because $W = 0.91613$ and $p < 2.2 \times 10^{-16} < 0.05 = \alpha$, suggesting that we have non-normality. 
+We reject the null hypothesis for the Durbin-Watson test because $DW = 1.6527$ and $p = 1.722 \times 10^{-5} < 0.05 = \alpha$, suggesting autocorrelation of errors.
+
+
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+## Testing-Based Variable Selection
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+```{r echo=TRUE, silent=TRUE}
+
+```
+# Examining Model
 # Discussion
 
 We will not be using this model to make predictions or to confirm variable importance.
