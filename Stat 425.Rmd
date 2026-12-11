@@ -801,9 +801,11 @@ summary(post_lasso_lm)
 
 ```{r echo=TRUE, silent=TRUE}
 
-```
 
-## Criterion-Based Variable Selection
+# i think it's testing based
+# criterion based is when we fit all 2^n models and then check all their AICs BICs and etc
+```
+## Testing-Based Variable Selection
 
 We fit linear models using forward AIC, BIC, and p-value-based variable selection.
 
