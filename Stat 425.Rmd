@@ -1,5 +1,5 @@
 ---
-title: "Variable Importance for Predicting Median Home Prices"
+title: "Determining Important Variables for Explaining Median Home Prices Using Various Variable Selection Methods"
 author: "Joseph Orawiec, William Teasdale, Arjun Chavan"
 date: "2026-11-30"
 output:
