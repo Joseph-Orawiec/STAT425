@@ -1,5 +1,5 @@
 ---
-title: "Determining Important Variables for Explaining Median Home Prices Using Various Variable Selection Methods"
+title: "Determining Important Variables for Explaining Median Home Price Using Various Variable Selection Methods"
 author: "Joseph Orawiec, William Teasdale, Arjun Chavan"
 date: "2026-11-30"
 output:
@@ -7,6 +7,13 @@ output:
   html_document: default
 ---
 
+**Author Contributions:**
+
+Joseph Orawiec: Introduction; Data Description, Cleaning, & Splitting; Pre-Fitting Transformation; Lasso Regression; Discussion
+
+William Teasdale: Introduction; AIC & BIC Methods; Results & Interpretation; Discussion
+
+Arjun Chavan: P-Value Method; Results & Interpretation; Discussion
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
@@ -72,7 +79,7 @@ We seek to do this primarily with Lasso linear regression and multiple stepwise 
 
 Our data `County Data.csv` was manually gathered by the Fall 2026 class of STAT 425 at the University of Illinois Urbana-Champaign and contains various information about many counties within the U.S.
 
-We wish to learn about which variables can best predict our response, Median House Price, to try to understand what aspects about counties best explain their respective home values.
+We wish to learn about which variables can best predict our response, MedianHomeValue, to try to understand which characteristics about counties best explain their respective home values.
 The benefit of working on the Median House Price is that it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
 
 # Dataset Description
@@ -94,6 +101,7 @@ datasummary_skim(df)
 * `[MedianHomeValue]` Median home value (Numeric)
 
 ---
+
 #### Features
 * `[State]` State name (Character)
 * `[CensusRegion]` U.S. Census Bureau region (Character)
@@ -178,7 +186,7 @@ tail(sort(df$PerCapitaIncome))
 
 ```
 
-From domain knowledge, we know that the bachelor degree rate must be lower than the high school graduation rate so any points above the y=x line likely have values that were accidentally switched during manual data entry.
+From domain knowledge, we know that the bachelor degree rate must be lower than the high school graduation rate so any points above the $y=x$ line likely have values that were accidentally switched during manual data entry.
 
 ```{r echo=FALSE, silent=FALSE}
 ggplot(df, aes(x = HighSchoolRate, y = BachelorRate)) +
@@ -867,7 +875,11 @@ dwtest(forward_pval_mod)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-
+#impose order of importance of 5 selected variables
+path = forward_BIC_mod$anova$Step
+path = gsub("^\\+ ", "", path)
+five_vars = c("MedianRent", "PovertyRate", "BroadbandRate", "BachelorRate", "CommuteTime")
+intersect(path, five_vars)
 ```
 
 ```{r echo=TRUE, silent=TRUE}
@@ -900,20 +912,13 @@ formula(forward_AIC_mod)
 formula(forward_BIC_mod)
 formula(forward_pval_mod)
 ```
-Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC. P-value forward selection sits in between AIC and BIC with number of variables selected.
-
-
-
+Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC. P-value forward selection sits in between AIC and BIC with number of variables selected. 
 ```{r echo=TRUE, silent=TRUE}
 
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-#perform selection using p-values
-```
 
-```{r echo=TRUE, silent=TRUE}
-#perform tests on p-val model
 ```
 
 ```{r echo=TRUE, silent=TRUE}
@@ -935,21 +940,28 @@ Forward selection with BIC selects fewer variables, which is expected because BI
 ```{r echo=TRUE, silent=TRUE}
 
 ```
-**show which variables it selects, mention results of tests**
+
+```{r echo=TRUE, silent=TRUE}
+
+```
 
 # Results and Interpretation
 We use significance level $\alpha = 0.05$ for the following testing procedures.
 
-Lasso Diagnostics/Fit: We reject the null hypothesis of the Breusch-Pagan test because $BP = 30.152$ and $p = 0.0015$, so we have reason to believe there is non-constant variance.
+Lasso Diagnostics/Fit: 
+
+We reject the null hypothesis of the Breusch-Pagan test because $BP = 30.152$ and $p = 0.0015$, so we have reason to believe there is non-constant variance.
 We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.89609$ and $p < 2.2 \times 10^{-16}$, so there is evidence of non-normality.
 We reject the null hypothesis of the Durbin-Watson test because $DW = 1.6559$ and $p = 1.97 \times 10^{-5}$, so there is evidence of autocorrelation of errors. The Lasso regression has adjusted $R^2 = 0.8018$.
 
-AIC Diagnostics/Fit: 
+AIC Diagnostics/Fit:
+
 We fail to reject the null hypothesis of the Breusch-Pagan test because $BP = 43.224$ and $p = 0.7722$, so we lack reason to suspect non-constant variance. 
 We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.87014$ and $p < 2.2 \times 10^{-16}$, indicating non-normality. 
 We fail to reject the null hypothesis of the Durbin-Watson test because $DW = 1.7676$ and $p = 0.8296$, so we lack evidence that there is autocorrelation of errors. The model with variables chosen by forward selection with AIC has adjusted $R^2 = 0.8263$.
 
-BIC Diagnostics/Fit: 
+BIC Diagnostics/Fit:
+
 We fail to reject the null hypothesis of the Breusch-Pagan test because $BP = 4.8784$ and $p = 0.8992$, meaning we lack evidence of non-constant variance. 
 We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.91613$ and $p < 2.2 \times 10^{-16}$, suggesting that we have non-normality.
 We reject the null hypothesis of the Durbin-Watson test because $DW = 1.6527$ and $p = 1.722 \times 10^{-5}$, suggesting autocorrelation of errors. The model with variables chosen by forward selection with BIC has adjusted $R^2 = 0.7925$.
@@ -960,13 +972,31 @@ We fail to reject the null hypothesis of the Breusch-Pagan test because $BP = 43
 We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.88098$ and $p < 2.2 \times 10^{-16}$, suggesting that we have non-normality.
 We reject the null hypothesis of the Durbin-Watson test because $DW = 1.7751$ and $p = 0.003473$, suggesting autocorrelation of errors. The model with variables chosen by forward selection using p-values has adjusted $R^2 = 0.8205$.
 
+---
+
+The adjusted $R^2$ of each model is similar, so the variation in predictors explains a similar amount of the variation in the response across each of our models. So to restrict ourselves to only the most important variables, we proceed with an overlapping approach, selecting only those variables selected by all four methods: MedianRent, PovertyRate, BroadbandRate, BachelorRate, and CommuteTime. This helps us guard against noise variables being selected by chance.
+
+We then examine the order of entry of these five variables using the forward selection with BIC and the stepwise change in $R^2$ to determine how important these variables are in explaining the logarithm of MedianHomeValue.
+```{r echo=FALSE}
+#impose order of importance of 5 selected variables
+five_vars = c("MedianRent", "PovertyRate", "BroadbandRate", "BachelorRate", "CommuteTime")
+
+path = forward_BIC_mod$anova
+path$Step = gsub("^\\+ ", "", path$Step)
+path$BIC_change = c(NA, -diff(path$AIC))
+path$R2_gain = c(NA, -diff(path$`Resid. Dev`)) / path$`Resid. Dev`[1]
+
+
+path[path$Step %in% five_vars, c("Step", "BIC_change", "R2_gain")]
+```
+
 # Discussion
 
-We will not be using this model to make predictions or to confirm variable importance.
+Our methodology determines MedianRent, PovertyRate, BroadbandRate, BachelorRate, and CommuteTime, in that order, to be the most important variables in explaining the log-transformed MedianHomeValue of counties. We expect MedianRent and PovertyRate to be closely related to MedianHomeValue, so our variable selection does not seem to be without merit. However, we do not lend full credence to our choices of variables, because all four models used for selection violated the classic assumptions of linear regression. For the same reason, we do not expect our models to make reliable predictions.
 
-Some limitations of our models are that we won’t be able to do any causal inference, and it doesn’t exactly tell us why a variable is influential. 
-An alternative model could be using a random forest which would likely make great predictions and let’s us make a variable importance graph.
+Some limitations of our models are that we will not be able to do any causal inference, and more generally, they cannot tell us the precise nature of a variable's relationship to the response. 
+An alternative model could be implementing a random forest, which would likely make reliable predictions and allow us to construct a variable importance graph.
 
-Some risks that we avoid by not using the model is the misattribution of importance and blind spots we have since median rent is kind of a median house price proxy.
+Some risks that we avoid by not using the model is the misattribution of importance and blind spots we have since median rent can be thought of as a median house price proxy.
 
-Some improvements that could be made to the model is getting some other features that possible could have more of an impact, or work with domain experts to collect some hypothetically more relevant predictors.
+An improvement that could be made to the model is gathering some other features that could possibly have more of an impact, perhaps by working with domain experts to collect more relevant predictors.
