@@ -45,7 +45,8 @@ knitr::opts_hooks$set(silent = function(options) {
 #   "car",
 #   "rsample",
 #   "glmnet",
-#   "lmtest"
+#   "lmtest",
+#   "olsrr"
 # ))
 
 
@@ -60,6 +61,7 @@ library(car)
 library(rsample)
 library(glmnet)
 library(lmtest)
+library(olsrr)
 ```
 
 # Introduction
@@ -821,15 +823,21 @@ forward_AIC_mod <- step(null_linmod, scope = list(lower = ~1, upper = formula(fu
 
 forward_BIC_mod <- step(null_linmod, scope = list(lower = ~1, upper = formula(full_linmod)), 
                         direction = "forward", k = log(nrow(df_train)), trace = 0)
+
+#P-value selection model
+fwd_fit <- ols_step_forward_p(full_linmod, p_val = 0.05)
+forward_pval_mod <- fwd_fit$model
 ```
 
 ```{r echo=FALSE}
 data.frame(
-  Model = c("Forward AIC", "Forward BIC"),
-  Coefficients = c(length(coef(forward_AIC_mod)), length(coef(forward_BIC_mod))),
-  AIC = c(AIC(forward_AIC_mod), AIC(forward_BIC_mod)),
-  BIC = c(BIC(forward_AIC_mod), BIC(forward_BIC_mod)),
-  Adj_R2 = c(summary(forward_AIC_mod)$adj.r.squared, summary(forward_BIC_mod)$adj.r.squared)
+  Model = c("Forward AIC", "Forward BIC", "Forward p-value"),
+  Coefficients = c(length(coef(forward_AIC_mod)), length(coef(forward_BIC_mod)), length(coef(forward_pval_mod))),
+  AIC = c(AIC(forward_AIC_mod), AIC(forward_BIC_mod), AIC(forward_pval_mod)),
+  BIC = c(BIC(forward_AIC_mod), BIC(forward_BIC_mod), BIC(forward_pval_mod)),
+  Adj_R2 = c(summary(forward_AIC_mod)$adj.r.squared, 
+             summary(forward_BIC_mod)$adj.r.squared, 
+             summary(forward_pval_mod)$adj.r.squared)
 )
 ```
 
@@ -843,17 +851,18 @@ data.frame(
 #non-constant variance
 bptest(forward_AIC_mod)
 bptest(forward_BIC_mod)
+bptest(forward_pval_mod)
+
 
 #non-normality
 shapiro.test(residuals(forward_AIC_mod))
 shapiro.test(residuals(forward_BIC_mod))
+shapiro.test(residuals(forward_pval_mod))
 
 #uncorrelated errors
 dwtest(forward_AIC_mod)
 dwtest(forward_BIC_mod)
-```
-
-```{r echo=TRUE, silent=TRUE}
+dwtest(forward_pval_mod)
 
 ```
 
@@ -881,12 +890,17 @@ dwtest(forward_BIC_mod)
 
 ```
 
-Forward selection using AIC and BIC select the following variables respectively:
+```{r echo=TRUE, silent=TRUE}
+
+```
+
+Forward selection using AIC, BIC, and p-values select the following variables respectively:
 ```{r echo=FALSE}
 formula(forward_AIC_mod)
 formula(forward_BIC_mod)
+formula(forward_pval_mod)
 ```
-Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC.
+Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC. P-value forward selection sits in between AIC and BIC with number of variables selected.
 
 
 
@@ -941,6 +955,10 @@ We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.91613$ and
 We reject the null hypothesis of the Durbin-Watson test because $DW = 1.6527$ and $p = 1.722 \times 10^{-5}$, suggesting autocorrelation of errors. The model with variables chosen by forward selection with BIC has adjusted $R^2 = 0.7925$.
 
 P-value Diagnostics/Fit:
+
+We fail to reject the null hypothesis of the Breusch-Pagan test because $BP = 43.003$ and $p = 0.5985$, meaning we lack evidence of non-constant variance. 
+We reject the null hypothesis of the Shapiro-Wilk test because $W = 0.88098$ and $p < 2.2 \times 10^{-16}$, suggesting that we have non-normality.
+We reject the null hypothesis of the Durbin-Watson test because $DW = 1.7751$ and $p = 0.003473$, suggesting autocorrelation of errors. The model with variables chosen by forward selection using p-values has adjusted $R^2 = 0.8205$.
 
 # Discussion
 
