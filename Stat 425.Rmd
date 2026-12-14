@@ -292,7 +292,7 @@ ggplot(temp2, aes(x = State, y = AvgTemp)) +
   ) +  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ```
-We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, an incorrect percentage for age65Plus, and by cross referencing labor statistics against each other, we find Champaign County's unemployed persons to be too high.
+We also proceed to clean the data in some other places, including an extra 0 in MedianHomeValue, a value in the wrong unit for CommuteTime, an incorrect percentage for Age65Plus, and by cross referencing labor statistics against each other, we find Champaign County's unemployed persons to be too high.
 ```{r silent=TRUE}
 # I wanted to inspect the individual histograms for the numerical variables more closely, because it's pretty hard to read in that little summary all the way at the top
 # these are more for us to just see, so i'm not labelling titles
@@ -805,9 +805,6 @@ dwtest(post_lasso_lm)
 summary(post_lasso_lm)
 ```
 
-```{r echo=TRUE, silent=TRUE}
-
-```
 
 ```{r echo=TRUE, silent=TRUE}
 
@@ -815,7 +812,7 @@ summary(post_lasso_lm)
 # i think it's testing based
 # criterion based is when we fit all 2^n models and then check all their AICs BICs and etc
 ```
-## Testing-Based Variable Selection
+## Step Wise Variable Selection
 
 We fit linear models using forward AIC, BIC, and p-value-based variable selection.
 
@@ -850,10 +847,6 @@ data.frame(
 ```
 
 ```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
 #test AIC and BIC models
 
 #non-constant variance
@@ -882,29 +875,6 @@ five_vars = c("MedianRent", "PovertyRate", "BroadbandRate", "BachelorRate", "Com
 intersect(path, five_vars)
 ```
 
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
 
 Forward selection using AIC, BIC, and p-values select the following variables respectively:
 ```{r echo=FALSE}
@@ -913,39 +883,91 @@ formula(forward_BIC_mod)
 formula(forward_pval_mod)
 ```
 Forward selection with BIC selects fewer variables, which is expected because BIC uses a harsher penalty than AIC. P-value forward selection sits in between AIC and BIC with number of variables selected. 
-```{r echo=TRUE, silent=TRUE}
 
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
-
-```{r echo=TRUE, silent=TRUE}
-
-```
 
 # Results and Interpretation
+Here is the data frame of our model's results on the testing data we set aside.
+Luckily all our models beat the baseline mean model.
+
+Surprisingly the full linear model comes second by a very close margin with Forward AIC generalizing a bit better.
+
+Of course the minimum lambda lasso will beat out the other lambda within 1 standard deviation.
+
+All of our models explain at least 80% of the variance in testing data.
+
+```{r echo=FALSE, warning=FALSE}
+
+test_medians_normal_scale = exp(df_test$logMedianHomeValue)
+
+baseline_model = mean(df_train$logMedianHomeValue)
+baseline_model = replicate(nrow(df_test), baseline_model)
+
+baseline_rmse = sqrt(mean((test_medians_normal_scale - exp(baseline_model))^2))
+
+
+
+lasso_predictions = predict(cv_lasso, model.matrix(logMedianHomeValue~., df_test)[,-1], s="lambda.1se")
+lasso_rmse = sqrt(mean((test_medians_normal_scale - exp(lasso_predictions))^2))
+
+lasso_predictions2 = predict(cv_lasso, model.matrix(logMedianHomeValue~., df_test)[,-1], s="lambda.min")
+lasso_rmse2 = sqrt(mean((test_medians_normal_scale - exp(lasso_predictions2))^2))
+
+
+
+full_linmod_preds = predict(full_linmod, df_test)
+full_linmod_rmse = sqrt(mean((test_medians_normal_scale - exp(full_linmod_preds))^2))
+
+aic_preds = predict(forward_AIC_mod, df_test)
+bic_preds = predict(forward_BIC_mod, df_test)
+p_preds = predict(forward_pval_mod, df_test)
+
+aic_rmse = sqrt(mean((test_medians_normal_scale - exp(aic_preds))^2))
+bic_rmse = sqrt(mean((test_medians_normal_scale - exp(bic_preds))^2))
+p_rmse = sqrt(mean((test_medians_normal_scale - exp(p_preds))^2))
+
+# i just need to write a function
+
+calc_test_r2 = function(actual, pred) {
+  1 - sum((actual - pred)^2) / sum((actual - mean(actual))^2)
+}
+
+calc_rmse_log = function(actual, pred) {
+  sqrt(mean((actual - pred)^2))
+}
+
+
+r2_base  = calc_test_r2(df_test$logMedianHomeValue, baseline_model)
+r2_full  = calc_test_r2(df_test$logMedianHomeValue, full_linmod_preds)
+r2_lasso = calc_test_r2(df_test$logMedianHomeValue, as.numeric(lasso_predictions))
+r2_lasso2 = calc_test_r2(df_test$logMedianHomeValue, as.numeric(lasso_predictions2))
+r2_aic   = calc_test_r2(df_test$logMedianHomeValue, aic_preds)
+r2_bic   = calc_test_r2(df_test$logMedianHomeValue, bic_preds)
+r2_pval  = calc_test_r2(df_test$logMedianHomeValue, p_preds)
+
+
+
+
+options(scipen = 999)
+data.frame(
+    Model = c("Baseline Mean Model", "Full Linear Model", "Cross Validated Lasso (1se)", "Cross Validated Lasso (min)", "Forward AIC", "Forward BIC", "Forward p-value"),
+    RMSE = c(baseline_rmse, full_linmod_rmse, lasso_rmse, lasso_rmse2, aic_rmse, bic_rmse, p_rmse),
+    RMSE_log = c(
+      calc_rmse_log(df_test$logMedianHomeValue, baseline_model),
+      calc_rmse_log(df_test$logMedianHomeValue, full_linmod_preds),
+      calc_rmse_log(df_test$logMedianHomeValue, lasso_predictions),
+      calc_rmse_log(df_test$logMedianHomeValue, lasso_predictions2),
+      calc_rmse_log(df_test$logMedianHomeValue, aic_preds),
+      calc_rmse_log(df_test$logMedianHomeValue, bic_preds),
+      calc_rmse_log(df_test$logMedianHomeValue, p_preds)
+    ),
+    R_Squared = c(r2_base, r2_full, r2_lasso, r2_lasso2, r2_aic, r2_bic, r2_pval)
+    
+  )
+
+options(scipen = 0)
+```
+
+
 We use significance level $\alpha = 0.05$ for the following testing procedures.
 
 Lasso Diagnostics/Fit: 
@@ -992,11 +1014,12 @@ path[path$Step %in% five_vars, c("Step", "BIC_change", "R2_gain")]
 
 # Discussion
 
-Our methodology determines MedianRent, PovertyRate, BroadbandRate, BachelorRate, and CommuteTime, in that order, to be the most important variables in explaining the log-transformed MedianHomeValue of counties. We expect MedianRent and PovertyRate to be closely related to MedianHomeValue, so our variable selection does not seem to be without merit. However, we do not lend full credence to our choices of variables, because all four models used for selection violated the classic assumptions of linear regression. For the same reason, we do not expect our models to make reliable predictions.
+Our methodology determines MedianRent, PovertyRate, BroadbandRate, BachelorRate, and CommuteTime, in that order, to be the most important variables in explaining the log-transformed MedianHomeValue of counties. We expect MedianRent and PovertyRate to be closely related to MedianHomeValue, so our variable selection does not seem to be without merit. However, we do not lend full credence to our choices of variables, because all four models used for selection violated at least one classic assumption of linear regression. Despite not being able to make good inferences, our models do perform quite well except the high outliers which likely are driving up the RMSE.
+
 
 Some limitations of our models are that we will not be able to do any causal inference, and more generally, they cannot tell us the precise nature of a variable's relationship to the response. 
 An alternative model could be implementing a random forest, which would likely make reliable predictions and allow us to construct a variable importance graph.
 
-Some risks that we avoid by not using the model is the misattribution of importance and blind spots we have since median rent can be thought of as a median house price proxy.
+Some risks that we avoid by not using the model are the misattribution of importance and blind spots we have since median rent can be thought of as a median house price proxy.
 
 An improvement that could be made to the model is gathering some other features that could possibly have more of an impact, perhaps by working with domain experts to collect more relevant predictors.
