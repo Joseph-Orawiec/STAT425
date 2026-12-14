@@ -80,7 +80,7 @@ We seek to do this primarily with Lasso linear regression and multiple stepwise 
 Our data `County Data.csv` was manually gathered by the Fall 2026 class of STAT 425 at the University of Illinois Urbana-Champaign and contains various information about many counties within the U.S.
 
 We wish to learn about which variables can best predict our response, MedianHomeValue, to try to understand which characteristics about counties best explain their respective home values.
-The benefit of working on the Median House Price is that it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
+The benefit of working on the median house price is that it helps curb the problematic luxury outliers that tend to be associated when working with price as a response.
 
 # Dataset Description
 
